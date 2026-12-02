@@ -198,7 +198,7 @@ Mudança em relação ao original: `@`→`^` (nave), `#`→`o` (asteroide), `X`�
 | H | Inimigo sobre passageiro, asteroide ou base | O sorteio do inimigo é refeito (até 20 tentativas) se cair sobre passageiro, asteroide, outro inimigo ou a base; pode cair sobre a nave (colisão) |
 | I | Vírgula no nome quebra o ranking | Leitor de JSON que respeita aspas + remoção de aspas e vírgulas do nome digitado |
 | J | `c` sem passageiro gasta turno | Comando inválido, `c` sem passageiro ou com nave cheia **não consome turno** |
-| K | `FÁCIL` virou Médio sem aviso | Dificuldade aceita `F`/`M`/`D`, `1`/`2`/`3` ou o nome com ou sem acento; texto inválido mostra erro e **pergunta de novo**; Enter usa Médio |
+| K | `FÁCIL` virou Médio sem aviso | O console aceita `F`/`M`/`D`, `1`/`2`/`3` ou o nome com ou sem acento; texto inválido mostra erro e **pergunta de novo**; Enter usa Médio |
 | L | Difícil começava com mais pontos que Fácil | Valores rebalanceados (tabela 5.3) |
 | — | Tamanho de mapa inválido virava 5 sem perguntar | Tamanho entre 2 e 15; inválido pergunta de novo; Enter usa 5 |
 | — | Pontuação zerada não era checada após colisão | Ordem do turno fixada: comando → movimento → inimigos → pontuação → colisão → vitória |
@@ -230,7 +230,7 @@ Motivo do rebalanceamento: progressão coerente — quanto mais difícil, **meno
 7. Pontos ≤ 0 encerram a partida com derrota.
 8. Vitória exige todos os passageiros embarcados e a nave na plataforma `(0,0)`.
 9. Ranking Top 5 ordenado, persistido em `ranking.json`, com nome, pontos, dificuldade, passageiros, tempo e data.
-10. Apagar o ranking pede confirmação `s/n`.
+10. Apagar o ranking e sair do jogo pedem confirmação `s/n`.
 11. Ao vencer, o resumo mostra movimentos e tempo de jogo.
 12. Fim da entrada (Ctrl+Z / Ctrl+D) não derruba o programa.
 
@@ -239,6 +239,7 @@ Motivo do rebalanceamento: progressão coerente — quanto mais difícil, **meno
 | Item | Decisão |
 |---|---|
 | Confirmação ao apagar o ranking | **Adotada:** como no original, a opção 3 pergunta `s/n` antes de apagar |
+| Confirmação ao sair do jogo | **Adotada:** a opção 4 pergunta `s/n` antes de encerrar; `n` volta ao menu (não existia no original nem em `missaoMarteLivia`) |
 | Tempo de jogo e movimentos | **Adotados:** ao vencer, o resumo mostra pontuação, movimentos, tempo em segundos, passageiros resgatados e recorde a bater; o ranking guarda o tempo |
 
 ### 5.6 Pontos em aberto
@@ -266,50 +267,111 @@ O arquivo `ranking.json` é criado na pasta de onde o jogo foi iniciado.
 
 ---
 
-## 7. Arquitetura proposta
+## 7. Arquitetura adotada
 
-Quatro camadas, com a regra de dependência: **`domain` e `application` não importam nada de `console` nem de `infrastructure`**.
+Quatro camadas, com a regra de dependência: **`dominio` e `aplicacao` não importam nada de `console` nem de `infraestrutura`**.
 
-| Camada | Responsabilidade | Classes previstas (nomes do projeto `missaoMarteLivia`) |
+| Camada (pacote) | Responsabilidade | Classes |
 |---|---|---|
-| `domain` | Entidades e regras do negócio | `ElementoEspacial` (posição, símbolo, colisão), `Nave`, `Passageiro` + `Professor`/`Engenheiro`/`Astronauta`, `Asteroide`, `Inimigo`, `Mapa`, `Direcao`, `Pontuacao`, `Dificuldade`, `Missao` |
-| `application` | Coordena a partida e os casos de uso | `Partida` (turno, vitória/derrota), `GeradorDeMissao` (cenário por dificuldade), `Comando`, `Ranking` (regra do Top 5) + interface `RepositorioRanking` |
-| `console` | Entrada e saída textual | `Console` (leitura validada e desenho), `MenuPrincipal` |
-| `infrastructure` | Persistência | `RankingEmArquivo` (implementa `RepositorioRanking`, lê/grava `ranking.json`) |
+| `dominio` | O mundo do jogo: entidades e regras básicas | `ElementoEspacial` (posição, símbolo, descrição, colisão), `Nave`, `Passageiro` + `Professor`/`Engenheiro`/`Astronauta`, `Asteroide`, `Inimigo`, `Mapa`, `Direcao`, `Pontuacao`, `Dificuldade`, `Missao` |
+| `aplicacao` | O andamento da partida e os casos de uso | `Partida` (turno, vitória/derrota), `Comando`, `Evento`, `ResultadoTurno`, `EstadoPartida`, `GeradorDeMissao` (cenário por dificuldade); `ranking/`: `Ranking` (regra do Top 5), `EntradaRanking`, interface `RepositorioRanking` |
+| `console` | A conversa com o jogador pelo terminal | `EntradaConsole` (leitura validada), `TelaConsole` (desenho e mensagens), `Teclado` (tecla → `Comando`), `JogoConsole` (laço da partida), `MenuPrincipal` |
+| `infraestrutura` | Guardar dados fora do programa | `RankingEmArquivo` (implementa `RepositorioRanking`, lê/grava `ranking.json`) |
+
+Os nomes seguem a ideia do Guião (*"separe domínio, aplicação, entrada e apresentação"*): entrada e apresentação ficam juntas no pacote `console`, e a persistência do ranking ganhou um pacote próprio. O pacote `console` mantém esse nome (a palavra é a mesma em português) porque, na Sprint 2, a interface gráfica do libGDX será **outra** camada de apresentação ao lado dele.
 
 **O que muda em relação ao `missaoMarteLivia`:** lá, `Partida` e `MenuPrincipal` chamam o `Console` diretamente, e a leitura/gravação do arquivo fica dentro de `Ranking`. Para cumprir a regra de dependência e permitir trocar o console pelo libGDX (Sprint 2), a `Partida` passa a **devolver o resultado de cada turno** em vez de imprimir, e o ranking passa a depender de uma **interface** de repositório.
 
 ```mermaid
 flowchart TD
     Main[Main: monta as dependências] --> console
-    Main --> infrastructure
-    console --> application
-    application --> domain
-    infrastructure -. implementa interface de .-> application
+    Main --> infraestrutura
+    console --> aplicacao
+    aplicacao --> dominio
+    infraestrutura -. implementa interface de .-> aplicacao
 ```
 
 **Ideias principais:**
 
 - **Comandos viram um tipo próprio** (`Comando`/`Direcao`) antes de chegar à regra; o domínio deixa de conhecer teclas.
-- **Cada elemento do mapa informa a própria posição e o próprio símbolo**; o desenho e a legenda são montados a partir das entidades, sem `instanceof`.
+- **Cada elemento do mapa informa o próprio símbolo e a própria descrição**; o desenho e a legenda são montados a partir dos elementos, sem `instanceof`.
 - **Passageiros tratados de forma uniforme** por polimorfismo (`getPontuacao()`), sem `if` por tipo.
 - **Ranking por interface**, permitindo trocar arquivo por memória (testes) ou servidor (Sprint 3).
-- **`Random` injetado** na criação do cenário e nos inimigos, para testes reproduzíveis.
+- **`Random` e `Clock` injetados**, para testes reproduzíveis.
 
 ---
 
 ## 8. Comparação antes × depois
 
-*(Preencher ao concluir a MM-02.)*
-
-| Aspecto | Antes | Depois |
+| Aspecto | Antes (`fase-0-oopuro`) | Depois (`parte01`) |
 |---|---|---|
-| ... | ... | ... |
+| Organização | 10 classes no pacote padrão; `Main` com ~570 linhas | 4 pacotes (`dominio`, `aplicacao`, `console`, `infraestrutura`) |
+| `Main` | Menu, regras, cenário, desenho, ranking e JSON | Só monta as dependências e chama o menu |
+| Regras do turno | Dentro de `Main.jogarPartida`, misturadas com `println` | `Partida.executar(Comando)` devolve um `ResultadoTurno`; não imprime nada |
+| Entrada do jogador | `char` chega até a `Nave` (`moverComLimites('w', ...)`) | `Teclado` converte a tecla em `Comando`; o domínio só conhece `Direcao` |
+| Leitura e exibição | Espalhadas em `Main` | `EntradaConsole` lê e valida; `TelaConsole` desenha |
+| Desenho do mapa | `instanceof` por tipo e símbolos fixos | Cada `ElementoEspacial` informa `getSimbolo()` e `getDescricao()`; a legenda é montada a partir da missão |
+| Perigos | `Asteroide` e `Inimigo` sem tipo comum, código duplicado | Herdam de `ElementoEspacial` (posição e colisão em um só lugar) |
+| Dificuldade | `switch` + cadeia de `if` em dois métodos | Valores dentro do enum `Dificuldade`; atalhos de digitação no console |
+| Cenário | Três laços de sorteio repetidos em `Main` | `GeradorDeMissao`, com verificação de mapa vencível |
+| Ranking | Métodos estáticos em `Main`, acesso direto ao arquivo | `Ranking` (regra) depende da interface `RepositorioRanking`; `RankingEmArquivo` implementa |
+| Criação das dependências | Tudo `static` dentro de `Main` | `Main` monta os objetos e os entrega pelo construtor |
+| Aleatoriedade e tempo | `new Random()` e `System.currentTimeMillis()` fixos | `Random` e `Clock` recebidos no construtor (partidas reproduzíveis em teste) |
+| Estado da missão | Listas internas expostas e alteráveis | Listas somente leitura |
 
 ## 9. Decisões arquiteturais
 
-*(Preencher durante a MM-02 e a MM-03.)*
-
-| Decisão | Motivo | Princípio relacionado (SOLID/GRASP) |
+| Decisão | Motivo | Princípio relacionado |
 |---|---|---|
-| ... | ... | ... |
+| `Partida` recebe `Comando` e devolve `ResultadoTurno` com `Evento`s | A mesma regra serve ao console agora e ao libGDX/Android depois | SRP, GRASP Controller, Low Coupling |
+| `Teclado` traduz teclas em `Comando` | Trocar teclado por toque não mexe na regra | GRASP Pure Fabrication, Protected Variations |
+| `ElementoEspacial` abstrato com `getSimbolo()`/`getDescricao()` | Novo tipo de elemento não exige mudar o desenho | OCP, LSP, GRASP Polymorphism |
+| Regras de ocupação, colisão e embarque em `Missao` | É a classe que conhece todos os elementos | GRASP Information Expert |
+| `Nave.mover` valida o limite do mapa | A nave conhece a própria posição; o `Mapa` sabe seus limites | GRASP Information Expert |
+| `GeradorDeMissao` cria nave, passageiros e perigos | Concentra a criação do cenário em uma classe que não existe no negócio, criada só para isso | GRASP Pure Fabrication (papel de fábrica) |
+| Interface `RepositorioRanking` | O ranking pode vir de arquivo, memória (testes) ou servidor (Sprint 3) | DIP, ISP, GRASP Indirection |
+| `Random` e `Clock` injetados | Testes determinísticos | DIP |
+| `EntradaConsole` e `TelaConsole` separados | Cada classe tem um só motivo para mudar | SRP, GRASP High Cohesion |
+| `MenuPrincipal` recebe suas dependências pelo construtor | O menu não sabe como o cenário é gerado nem como a partida é desenhada | DIP, GRASP Low Coupling |
+| Atalhos `F`/`M`/`D` e `1`/`2`/`3` no console; domínio converte só o nome | Atalho de teclado é assunto da interface (no Android não haverá teclado) | SRP, regra de dependência |
+
+## 10. Melhorias de SOLID e GRASP aplicadas após a revisão
+
+Depois da primeira versão da `parte01`, três limitações apontadas na revisão foram corrigidas:
+
+| # | Antes | Depois | Princípio |
+|---|---|---|---|
+| 1 | Uma classe `Console` lia o teclado **e** desenhava a tela (dois motivos para mudar) | `EntradaConsole` só lê e valida; `TelaConsole` só exibe. Cada uma tem um único motivo para mudar e pode ser testada separadamente (a entrada com texto simulado, a tela capturando a saída) | SRP, GRASP High Cohesion |
+| 2 | `MenuPrincipal` criava `GeradorDeMissao` e `JogoConsole` com `new` | Recebe `EntradaConsole`, `TelaConsole`, `JogoConsole`, `GeradorDeMissao`, `Ranking`, `Random` e `Clock` pelo construtor; o `Main` monta tudo | DIP, GRASP Low Coupling |
+| 3 | `Dificuldade.fromTexto` (domínio) aceitava atalhos de digitação `F`/`M`/`D` e `1`/`2`/`3` | `Dificuldade.porNome` aceita só o nome (com ou sem acento); os atalhos ficaram em `EntradaConsole.dificuldadeDigitada` | SRP, regra de dependência |
+
+### Por que dividir o `Console` em `EntradaConsole` e `TelaConsole`
+
+**Ganhos:**
+
+- **Um motivo para mudar por classe (SRP).** Antes, o `Console` mudava tanto para alterar a validação da entrada quanto para alterar o desenho do mapa. Agora, validação mexe só na `EntradaConsole` e visual mexe só na `TelaConsole`.
+- **Testabilidade.** A `EntradaConsole` pode ser testada com respostas simuladas (um `Scanner` sobre um texto), sem teclado; a `TelaConsole`, capturando o que ela imprime.
+- **Legibilidade (GRASP High Cohesion).** Uma classe de ~260 linhas que misturava leitura e desenho virou duas classes menores, cada uma com um assunto.
+
+**Custos e limites:**
+
+- **Mais classes:** `JogoConsole` e `MenuPrincipal` passam a receber as duas.
+- **Separação não é total:** a `EntradaConsole` ainda imprime as perguntas e os avisos de validação, porque perguntar faz parte de ler.
+- **Num jogo pequeno, uma classe só também era aceitável:** o `Console` original não estava errado, apenas concentrava duas tarefas.
+
+**O que essa divisão não faz:** ela não é o que permite reaproveitar código na versão gráfica. O libGDX tem a própria forma de desenhar e de ler a entrada, então substitui o pacote `console` inteiro. O reaproveitamento na Sprint 2 vem da camada de aplicação (`Partida`, `Comando`, `ResultadoTurno`).
+
+**Resumo:** separar ler e mostrar deixou cada classe menor e testável, mas o reaproveitamento na versão gráfica vem da camada de aplicação, não dessa divisão.
+
+Também os pacotes foram renomeados para português: `domain` → `dominio`, `application` → `aplicacao`, `infrastructure` → `infraestrutura` (`console` mantido).
+
+O comportamento do jogo não mudou: as mesmas 2.000 partidas automáticas com sementes fixas terminaram com os mesmos resultados antes e depois das melhorias.
+
+## 11. Limitações conhecidas
+
+| Limitação | Como resolver | Situação |
+|---|---|---|
+| `GeradorDeMissao.criarPassageiro` usa `switch`: um novo tipo de passageiro exige alterar essa classe (OCP parcial) | Lista de fábricas de passageiro | **Pendente:** decidir junto com a melhoria livre da Sprint 4 |
+| `Teclado` usa `switch` para traduzir teclas | Tabela tecla → comando | Mantido de propósito: ganho pequeno, e no Android o toque terá seu próprio tradutor |
+| `Missao` acumula várias regras (ocupação, colisão, embarque, movimento dos inimigos, vitória) e tende a crescer | Extrair, se crescer, as regras de movimento dos inimigos e de colisão | Mantido de propósito: ainda é coesa; dividir agora complicaria sem necessidade |
+| Depois de 20 sorteios sem casa livre, o inimigo pode ficar sobre outro elemento (raro: ~0,02% dos movimentos em 3.000 cenários testados) | Sortear apenas entre as casas livres | Pendente |

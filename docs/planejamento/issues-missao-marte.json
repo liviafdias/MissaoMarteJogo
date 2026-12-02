@@ -5,15 +5,15 @@
     "name": "MissaoMarteJogo"
   },
   "schedule": {
-    "starts_on": "2026-11-03",
+    "starts_on": "2026-11-02",
     "ends_on": "2026-12-07",
     "timezone": "America/Fortaleza",
-    "note": "Datas e fases das sprints seguem o ENUNCIADO_AVA.md; a Sprint 5 e reservada para estabilizacao, documentacao, apresentacao e fechamento do Kanban. Prazo final alterado para 07/12/2026; Sprint 5 estendida ate essa data. Trabalho individual.",
+    "note": "Sprints de 7 dias (exigencia do importador). Sprint 1 iniciada em 02/11 e Sprint 5 de 30/11 a 06/12; prazo final de entrega alterado para 07/12/2026. Trabalho individual.",
     "sprints": [
       {
         "id": "sprint-01",
         "title": "Sprint 1 - Base",
-        "starts_on": "2026-11-03",
+        "starts_on": "2026-11-02",
         "ends_on": "2026-11-08",
         "phases": [
           1,
@@ -53,7 +53,7 @@
         "id": "sprint-05",
         "title": "Sprint 5 - Estabilizacao, apresentacao e fechamento",
         "starts_on": "2026-11-30",
-        "ends_on": "2026-12-07",
+        "ends_on": "2026-12-06",
         "phases": []
       }
     ]
@@ -72,13 +72,13 @@
     "sprint_field": {
       "name": "Sprint",
       "duration_days": 7,
-      "start_date": "2026-11-03",
+      "start_date": "2026-11-02",
       "iterations": [
         {
           "id": "sprint-01",
           "title": "Sprint 1 - Base",
-          "start_date": "2026-11-03",
-          "duration_days": 6,
+          "start_date": "2026-11-02",
+          "duration_days": 7,
           "ends_on": "2026-11-08"
         },
         {
@@ -106,8 +106,8 @@
           "id": "sprint-05",
           "title": "Sprint 5 - Estabilizacao, apresentacao e fechamento",
           "start_date": "2026-11-30",
-          "duration_days": 8,
-          "ends_on": "2026-12-07"
+          "duration_days": 7,
+          "ends_on": "2026-12-06"
         }
       ]
     }
