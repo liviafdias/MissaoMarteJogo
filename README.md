@@ -4,12 +4,11 @@ Projeto Integrador da disciplina **Projeto e Arquitetura de Sistemas (T200 — U
 
 Evolução incremental do jogo *Missão Marte Unifor*: de uma aplicação Java de console até um jogo gráfico multiplataforma (libGDX + Android), com servidor de ranking (Spring Boot + API REST) e uma melhoria própria da equipe.
 
-**Equipe:** Grupo02-2026-2-Composite
+**Equipe:** Grupo02-2026-2-Composite — trabalho individual
 
 | Integrante | GitHub |
 |---|---|
 | Lívia | @... |
-| ... | @... |
 
 ## Estrutura do repositório
 
