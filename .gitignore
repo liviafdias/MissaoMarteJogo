@@ -1,0 +1,23 @@
+# Material de referência do professor (não versionar — usado apenas para estudo)
+projetoExtensaoFinal/
+Guião.pdf
+
+# Gradle / build
+.gradle/
+build/
+out/
+bin/
+*.class
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+
+# Android / local
+local.properties
+
+# Segredos e logs
+.env
+*.log
+.DS_Store
