@@ -8,30 +8,39 @@ Evolução incremental do jogo *Missão Marte Unifor*: de uma aplicação Java d
 
 | Integrante | GitHub |
 |---|---|
-| Lívia | @... |
+| Lívia | [@liviafdias](https://github.com/liviafdias) |
 
 ## Estrutura do repositório
 
 | Pasta | Conteúdo |
 |---|---|
 | `docs/` | Documentação: arquitetura, decisões técnicas, relatório |
-| `parte01/` | Sprint 1 — versão console refatorada, com Gradle e JUnit 5 |
+| `parte01/` | Sprint 1 — versão console refatorada em camadas, com Gradle e 64 testes JUnit 5 |
 
 *(novas pastas serão adicionadas a cada etapa, sem alterar as anteriores)*
 
 ## Requisitos de ambiente
 
-- Java 17
+- JDK 17 a 27
 - Git
-- Gradle Wrapper (incluído em cada projeto — não é preciso instalar o Gradle)
+- Gradle Wrapper (incluído em cada parte — não é preciso instalar o Gradle)
 
 ## Como executar
 
-*(a preencher a cada etapa)*
+**Parte 01 — console** (PowerShell):
+
+```powershell
+cd parte01
+.\gradlew.bat test                                  # roda os testes
+.\gradlew.bat jar                                   # gera o jogo
+java -jar build\libs\missao-marte-console.jar       # joga
+```
+
+Detalhes de cada parte no README da própria pasta.
 
 ## Gestão do trabalho
 
-- Quadro Kanban: *(link do GitHub Project)*
+- Quadro Kanban: [Missão Marte - Sprints](https://github.com/users/liviafdias/projects/3)
 - As tarefas são registradas como issues, organizadas em milestones por sprint.
 
 ## Observações

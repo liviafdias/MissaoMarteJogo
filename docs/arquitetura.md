@@ -318,6 +318,7 @@ flowchart TD
 | Criação das dependências | Tudo `static` dentro de `Main` | `Main` monta os objetos e os entrega pelo construtor |
 | Aleatoriedade e tempo | `new Random()` e `System.currentTimeMillis()` fixos | `Random` e `Clock` recebidos no construtor (partidas reproduzíveis em teste) |
 | Estado da missão | Listas internas expostas e alteráveis | Listas somente leitura |
+| Build e testes | `javac` manual, nenhum teste automatizado | Gradle Wrapper 9.8.0 (`gradlew test`, `gradlew build`) e 64 testes JUnit 5 |
 
 ## 9. Decisões arquiteturais
 
@@ -375,3 +376,16 @@ O comportamento do jogo não mudou: as mesmas 2.000 partidas automáticas com se
 | `Teclado` usa `switch` para traduzir teclas | Tabela tecla → comando | Mantido de propósito: ganho pequeno, e no Android o toque terá seu próprio tradutor |
 | `Missao` acumula várias regras (ocupação, colisão, embarque, movimento dos inimigos, vitória) e tende a crescer | Extrair, se crescer, as regras de movimento dos inimigos e de colisão | Mantido de propósito: ainda é coesa; dividir agora complicaria sem necessidade |
 | Depois de 20 sorteios sem casa livre, o inimigo pode ficar sobre outro elemento (raro: ~0,02% dos movimentos em 3.000 cenários testados) | Sortear apenas entre as casas livres | Pendente |
+
+## 12. Build e testes (MM-03)
+
+- **Gradle Wrapper 9.8.0** versionado (`gradlew`, `gradlew.bat`, `gradle/wrapper/`): quem clonar o repositório não precisa instalar o Gradle.
+- **Java 17** como alvo de compilação (`options.release = 17`), mesmo rodando o Gradle em um JDK mais novo (o projeto foi testado com JDK 25).
+- A primeira versão usava o Gradle 8.14.3, que não roda em JDK 25 (erro *"Unsupported class file major version 69"*); o wrapper foi atualizado para o 9.8.0, que suporta do JDK 17 ao 27.
+- **JUnit 5** como única dependência, só para testes (BOM 5.11.4).
+- **64 testes** distribuídos pelas quatro camadas; os comandos e a lista de testes estão no `parte01/README.md`.
+
+**Como os testes provam que as regras não dependem da interface** (pergunta prevista na apresentação): `PartidaTest`, `MissaoTest` e os demais testes de `dominio` e `aplicacao` executam partidas inteiras sem terminal, sem janela e sem arquivo. Eles montam o cenário à mão, enviam `Comando`s para a `Partida` e conferem o `ResultadoTurno`. O relógio (`RelogioAjustavel`) e o sorteio (`RandomRoteirizado`) são substituídos por versões controladas, e o ranking usa um repositório em memória.
+
+**Verificação dos testes:** para conferir que os testes detectam erros de verdade, duas regras foram alteradas de propósito (movimento custando 2 pontos; vitória sem voltar à base). Em ambos os casos, 4 testes falharam, e voltaram a passar quando a regra foi restaurada.
+

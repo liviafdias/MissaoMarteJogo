@@ -1,0 +1,47 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'missao'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // JUnit 5: a BOM fixa a mesma versão para todos os módulos do JUnit
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Compila para Java 17 (exigência do Guião), mesmo com um JDK mais novo instalado
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+application {
+    mainClass = 'missao.Main'
+}
+
+// Permite digitar no jogo quando ele roda pelo "gradlew run"
+tasks.named('run') {
+    standardInput = System.in
+}
+
+// Gera um .jar executável: java -jar build/libs/missao-marte-console.jar
+tasks.named('jar') {
+    manifest {
+        attributes 'Main-Class': 'missao.Main'
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
