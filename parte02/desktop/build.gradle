@@ -1,0 +1,44 @@
+// Módulo DESKTOP: abre a janela no computador e roda o jogo do core
+plugins {
+    id 'application'
+}
+
+def versaoLwjgl = project.property('lwjgl3Version')
+
+dependencies {
+    implementation project(':core')
+    // Backend que cria a janela e liga o libGDX ao Windows/Linux/macOS
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    // Bibliotecas nativas (gráficos e FreeType) para desktop
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+    implementation "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-desktop"
+}
+
+// O libGDX 1.14.2 traz o LWJGL 3.3.x, que não roda no Java 25+.
+// Esta regra troca todas as partes do LWJGL pela versão definida em gradle.properties.
+configurations.configureEach {
+    resolutionStrategy.eachDependency { detalhe ->
+        if (detalhe.requested.group == 'org.lwjgl') {
+            detalhe.useVersion(versaoLwjgl)
+            detalhe.because('LWJGL 3.4.x é necessário para Java 25+')
+        }
+    }
+}
+
+// As imagens, sons e fontes ficam em parte02/assets e entram no classpath do desktop
+sourceSets {
+    main {
+        resources.srcDirs += [rootProject.file('assets')]
+    }
+}
+
+application {
+    mainClass = 'missao.desktop.LancadorDesktop'
+}
+
+tasks.named('run') {
+    // Evita avisos de "acesso nativo" do Java 22+ (o LWJGL usa bibliotecas nativas)
+    if (JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_22)) {
+        jvmArgs '--enable-native-access=ALL-UNNAMED'
+    }
+}

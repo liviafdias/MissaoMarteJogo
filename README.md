@@ -16,6 +16,7 @@ Evolução incremental do jogo *Missão Marte Unifor*: de uma aplicação Java d
 |---|---|
 | `docs/` | Documentação: arquitetura, decisões técnicas, relatório |
 | `parte01/` | Sprint 1 — versão console refatorada em camadas, com Gradle e 64 testes JUnit 5 |
+| `parte02/` | Sprint 2 — versão gráfica com libGDX (módulos `core` e `desktop`) |
 
 *(novas pastas serão adicionadas a cada etapa, sem alterar as anteriores)*
 
@@ -34,6 +35,13 @@ cd parte01
 .\gradlew.bat test                                  # roda os testes
 .\gradlew.bat jar                                   # gera o jogo
 java -jar build\libs\missao-marte-console.jar       # joga
+```
+
+**Parte 02 — gráfica** (PowerShell):
+
+```powershell
+cd parte02
+.\gradlew.bat desktop:run                           # abre o jogo
 ```
 
 Detalhes de cada parte no README da própria pasta.

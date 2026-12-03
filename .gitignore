@@ -17,6 +17,9 @@ bin/
 # Android / local
 local.properties
 
+# Ranking gerado ao jogar
+ranking.json
+
 # Segredos e logs
 .env
 *.log

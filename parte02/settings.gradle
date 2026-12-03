@@ -1,0 +1,11 @@
+rootProject.name = 'missao-marte-grafico'
+
+// Os módulos do projeto: cada um é uma pasta com o próprio build.gradle
+include 'core', 'desktop'
+
+// Todos os módulos baixam as bibliotecas do mesmo lugar
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+    }
+}

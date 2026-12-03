@@ -389,3 +389,126 @@ O comportamento do jogo não mudou: as mesmas 2.000 partidas automáticas com se
 
 **Verificação dos testes:** para conferir que os testes detectam erros de verdade, duas regras foram alteradas de propósito (movimento custando 2 pontos; vitória sem voltar à base). Em ambos os casos, 4 testes falharam, e voltaram a passar quando a regra foi restaurada.
 
+
+## 13. Sprint 2 — módulos de plataforma, telas e ciclo de vida (planejamento)
+
+> **Situação:** a estrutura de módulos, o lançador desktop, a classe principal com o ciclo de vida e o menu foram implementados na MM-04. A partida gráfica (13.3) entra na MM-05 e os sprites, HUD e sons na MM-06.
+
+### 13.1 Estrutura em módulos
+
+A `parte02` parte de uma cópia da `parte01` (que permanece intacta, com a versão de terminal) e é dividida em **módulos do Gradle**: pastas que funcionam como subprojetos, cada uma com o próprio `build.gradle`, declaradas no `settings.gradle` da raiz.
+
+```text
+parte02/
+├── settings.gradle        declara os módulos core e desktop
+├── build.gradle           configurações comuns
+├── core/                  o jogo em si (igual em qualquer plataforma)
+│   └── src/main/java/missao/
+│       ├── dominio/       mesmo código da parte01
+│       ├── aplicacao/     mesmo código da parte01
+│       ├── infraestrutura/ mesmo código da parte01
+│       └── telas/         JogoMissaoMarte, Recursos, TelaBase, TelaMenu (MM-04); demais telas nas próximas etapas
+└── desktop/               lançador da janela no computador
+    └── src/main/java/missao/desktop/LancadorDesktop.java
+```
+
+| Módulo | Responsabilidade | Depende de |
+|---|---|---|
+| `core` | Regras (`dominio`, `aplicacao`) e telas do jogo; usa o libGDX, mas não sabe em que plataforma está rodando | libGDX (API comum) |
+| `desktop` | Cria a janela (tamanho, título, ícone) e inicia o jogo do `core` | `core` + backend LWJGL3 do libGDX |
+| `android` *(Sprint 4)* | Inicia o mesmo jogo do `core` em uma `Activity` do Android | `core` + backend Android do libGDX |
+
+**Justificativa da divisão:**
+
+- **Reaproveitamento entre plataformas:** na Sprint 4, o Android entra como mais um módulo que usa o `core`, sem copiar código. O Guião pede: *"adicione o módulo Android reutilizando o código compartilhado do jogo"*.
+- **Padrão do libGDX:** projetos libGDX são organizados em um módulo comum e um módulo por plataforma.
+- **Regras testáveis sem janela:** os testes do `dominio` e da `aplicacao` continuam rodando no `core` sem abrir janela nem depender de OpenGL, como pede a Sprint 2.
+- **Regra de dependência mantida:** `dominio` e `aplicacao` não importam nada do libGDX; só o pacote `telas` conhece o libGDX.
+
+### 13.2 Ciclo de vida da aplicação libGDX
+
+O libGDX controla o programa e **chama os métodos do jogo** em momentos definidos. A classe principal do jogo, `JogoMissaoMarte` (no `core`), estende `Game`, que implementa `ApplicationListener`. Cada método registra a chamada no terminal com a etiqueta `CicloDeVida`, o que permite observar a ordem durante a demonstração:
+
+| Método | Quando o libGDX chama | O que o jogo faz |
+|---|---|---|
+| `create()` | Uma vez, quando a aplicação abre | Carrega imagens, sons e fontes; abre a tela inicial |
+| `render()` | Repetidamente, a cada quadro (cerca de 60 vezes por segundo) | Lê a entrada, atualiza o que é preciso e desenha a tela atual |
+| `resize(largura, altura)` | Ao abrir e sempre que a janela muda de tamanho (ou o celular gira) | Ajusta a câmera e o layout |
+| `pause()` | Quando a aplicação perde o foco: janela minimizada no desktop, app para o fundo no Android | Pausa o jogo e a música |
+| `resume()` | Quando a aplicação volta | Retoma o jogo |
+| `dispose()` | Uma vez, ao fechar | **Libera** imagens, sons e fontes da memória |
+
+**Ordem observada na execução** (`gradlew desktop:run`, abrindo a janela e fechando com ESC):
+
+```text
+[CicloDeVida] create()
+[CicloDeVida] TelaMenu.show()
+[CicloDeVida] resize(960, 720)
+[CicloDeVida] render() - primeiro quadro (depois repete ~60 vezes por segundo)
+[CicloDeVida] pause()
+[CicloDeVida] dispose()
+[CicloDeVida] TelaMenu.hide()
+```
+
+- `TelaMenu.show()` aparece logo após o `create()`, porque o `create()` chama `setScreen(new TelaMenu(...))`.
+- No desktop, ao fechar a janela, o libGDX chama `pause()` antes de `dispose()`.
+- `TelaMenu.hide()` aparece depois da linha `dispose()` porque o próprio `JogoMissaoMarte.dispose()` esconde e libera a tela atual antes de liberar os recursos.
+
+**Liberação de recursos:** texturas, sons e fontes ocupam memória fora do controle do Java (memória de vídeo e de áudio), e por isso não são limpos automaticamente. Cada recurso carregado precisa ser liberado com `dispose()`. O Guião pede *"recursos liberados corretamente"*. No código: a classe `Recursos` cria o `SpriteBatch` e as fontes uma única vez e os libera no próprio `dispose()`, chamado pelo `JogoMissaoMarte.dispose()`; ao trocar de tela, `JogoMissaoMarte.trocarTela` libera a tela anterior.
+
+### 13.3 Papel das telas
+
+Cada momento do jogo é uma **tela** (`Screen`) com seu próprio ciclo de vida. A classe `Game` mostra uma tela por vez e troca entre elas:
+
+```mermaid
+flowchart LR
+    Menu[TelaMenu] -->|Nova missão| Partida[TelaPartida]
+    Partida -->|vitória ou derrota| Fim[TelaFimDeJogo]
+    Fim -->|voltar| Menu
+    Menu -->|Ranking| Ranking[TelaRanking]
+    Ranking -->|voltar| Menu
+```
+
+| Método da tela | Quando é chamado |
+|---|---|
+| `show()` | Quando a tela passa a ser exibida |
+| `render(delta)` | A cada quadro, enquanto ela é a tela atual (`delta` = segundos desde o quadro anterior) |
+| `resize`, `pause`, `resume` | Repassados pelo `Game` à tela atual |
+| `hide()` | Quando outra tela assume |
+| `dispose()` | Quando a tela não será mais usada |
+
+**O que uma tela faz e o que ela não faz:** a tela **lê a entrada** (teclado, e toque na Sprint 4), **converte em um `Comando`**, chama `Partida.executar(comando)` e **desenha** o estado da missão e os `Evento`s do `ResultadoTurno` (sons, efeitos, mensagens). A tela **não decide** se houve colisão, quantos pontos o jogador tem ou se ele venceu: isso continua na `Partida` e na `Missao`. É o mesmo papel que o pacote `console` tem na `parte01`, agora com gráficos.
+
+### 13.4 Como o jogo reutiliza código entre desktop e Android
+
+| Camada | Desktop | Android | Reaproveitamento |
+|---|---|---|---|
+| `dominio` (Nave, Missao, Passageiro...) | ✓ | ✓ | Mesmo código, no `core` (e o mesmo da `parte01`) |
+| `aplicacao` (Partida, GeradorDeMissao, Ranking...) | ✓ | ✓ | Mesmo código, no `core` (e o mesmo da `parte01`) |
+| `telas` (menu, partida, HUD) | ✓ | ✓ | Mesmo código, no `core`; só a forma de entrada muda (teclado ou toque), e ambas viram o mesmo `Comando` |
+| Lançador | `desktop/LancadorDesktop` | `android/` (Activity) | Específico de cada plataforma, com poucas linhas |
+
+Em resumo: **todo o jogo fica no `core`**; cada plataforma tem apenas um lançador pequeno que diz "rode o jogo do `core` aqui". Isso funciona porque, desde a Sprint 1, as regras recebem um `Comando` e devolvem um `ResultadoTurno`, sem depender de teclado, tela ou plataforma.
+
+### 13.5 Compatibilidade com o Java 25: a versão do LWJGL
+
+**O que é o LWJGL:** o libGDX não fala diretamente com a placa de vídeo, a janela e o som do sistema operacional. No desktop, ele usa uma biblioteca intermediária chamada **LWJGL** (*Lightweight Java Game Library*), que faz a ponte entre o Java e as bibliotecas nativas do Windows, Linux e macOS (OpenGL para gráficos, GLFW para janela e teclado, OpenAL para som). O módulo `desktop` depende dela indiretamente, por meio do `gdx-backend-lwjgl3`.
+
+**O problema:** o libGDX 1.14.2 traz por padrão o LWJGL da linha 3.3.x, que não funciona no Java 25 ou mais novo. O gerador oficial de projetos libGDX (gdx-liftoff) passou a usar o LWJGL 3.4.1 justamente por isso, e informa que a linha 3.4.x é necessária para compilar ou rodar com Java 25+. Como o computador de desenvolvimento usa o JDK 25 (o mesmo motivo que exigiu o Gradle 9.8.0 na MM-03), sem esse ajuste a janela não abriria.
+
+**A solução adotada:** a versão desejada fica em `parte02/gradle.properties` (`lwjgl3Version=3.4.1`), e o `desktop/build.gradle` tem uma regra que troca **todas** as partes do LWJGL trazidas pelo libGDX por essa versão:
+
+```groovy
+configurations.configureEach {
+    resolutionStrategy.eachDependency { detalhe ->
+        if (detalhe.requested.group == 'org.lwjgl') {
+            detalhe.useVersion(versaoLwjgl)
+            detalhe.because('LWJGL 3.4.x é necessário para Java 25+')
+        }
+    }
+}
+```
+
+O `core` não é afetado: ele não usa o LWJGL, que é exclusivo do desktop (o Android usa outro backend). Além disso, a tarefa `run` passa ao Java a opção `--enable-native-access=ALL-UNNAMED` quando o JDK é 22 ou mais novo, para evitar avisos sobre o uso de bibliotecas nativas pelo LWJGL.
+
+**Fontes:** notas de versão do gdx-liftoff 1.14.0.8 e do libGDX 1.14.1/1.14.2 (libgdx.com).
