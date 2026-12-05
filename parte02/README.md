@@ -3,7 +3,7 @@
 Versão gráfica do Missão Marte Unifor para desktop, feita com **libGDX** (Sprint 2, issues MM-04 a MM-06).
 Reaproveita as camadas `dominio`, `aplicacao` e `infraestrutura` da `parte01` (que continua intacta, com a versão de terminal).
 
-> **Situação atual: MM-05 (#5).** O jogo é jogável do começo ao fim na janela, com formas simples (círculos coloridos). Imagens e sons entram na MM-06 (#6).
+> **Situação atual: Sprint 2 concluída (#4, #5, #6).** Jogo gráfico completo: imagens, sons, efeitos visuais e painel com vidas.
 
 ## O que é o libGDX
 
@@ -19,9 +19,10 @@ Uma biblioteca Java para jogos que roda o mesmo código em desktop, Android, iOS
 | Comando | O que faz |
 |---|---|
 | `.\gradlew.bat desktop:run` | **Abre o jogo** em uma janela |
-| `.\gradlew.bat core:test` | Roda os 61 testes (regras e tradução de teclas/mensagens), sem abrir janela |
+| `.\gradlew.bat core:test` | Roda os 65 testes (regras, teclas, mensagens e sons), sem abrir janela |
 | `.\gradlew.bat build` | Compila os dois módulos e roda os testes |
 | `.\gradlew.bat clean` | Apaga as pastas `build` |
+| `java ferramentas/GeradorDeAssets.java` | Gera de novo as imagens e os sons em `assets/` |
 
 Ao rodar `desktop:run`, o terminal mostra as chamadas do **ciclo de vida** com a etiqueta `CicloDeVida`: `create()`, `resize(...)`, `TelaMenu.show()` e o primeiro `render()`. Minimizar a janela gera `pause()`; restaurar gera `resume()`; fechar (ESC ou opção 4) gera `dispose()`.
 
@@ -41,8 +42,12 @@ parte02/
 ├── settings.gradle            declara os módulos core e desktop
 ├── build.gradle               configurações comuns (Java 17, UTF-8)
 ├── gradle.properties          versões: libGDX 1.14.2, LWJGL 3.4.1, JUnit 5.11.4
-├── assets/                    imagens, sons e fontes (compartilhados pelas plataformas)
-│   └── fontes/                DejaVu Sans + licença
+├── assets/                    recursos compartilhados pelas plataformas
+│   ├── fontes/                DejaVu Sans + licença
+│   ├── imagens/               9 PNG gerados pelo projeto
+│   └── sons/                  6 WAV gerados pelo projeto
+├── ferramentas/
+│   └── GeradorDeAssets.java   desenha as imagens e sintetiza os sons
 ├── core/                      MÓDULO CORE: o jogo, igual em qualquer plataforma
 │   └── src/main/java/missao/
 │       ├── dominio/           mesmo código da parte01 (não usa libGDX)
@@ -50,16 +55,18 @@ parte02/
 │       ├── infraestrutura/    mesmo código da parte01
 │       └── telas/             único pacote que usa o libGDX
 │           ├── JogoMissaoMarte.java   classe principal (ciclo de vida, ranking, gerador)
-│           ├── Recursos.java          SpriteBatch, ShapeRenderer e fontes, liberados no dispose()
+│           ├── Recursos.java          SpriteBatch, fontes, imagens e sons, liberados no dispose()
 │           ├── TelaBase.java          base das telas (área virtual 960 x 720)
 │           ├── TelaMenu.java          menu com confirmações S/N
 │           ├── TelaConfiguracao.java  nome, tamanho do mapa e dificuldade
-│           ├── TelaPartida.java       mapa + painel; tecla -> Comando -> Partida
+│           ├── TelaPartida.java       mapa com imagens + painel; tecla -> Comando -> Partida -> efeitos
 │           ├── TelaFimDeJogo.java     resultado, estatísticas e registro no ranking
 │           ├── TelaRanking.java       Top 5
 │           ├── TecladoGrafico.java    tecla -> Comando
 │           ├── MensagensDoTurno.java  eventos do turno -> textos
-│           └── Paleta.java            cores dos elementos (até a MM-06)
+│           ├── SonsDoTurno.java       eventos do turno -> sons
+│           ├── Som.java               os 6 efeitos sonoros
+│           └── Paleta.java            cores da interface
 └── desktop/                   MÓDULO DESKTOP: só abre a janela
     └── src/main/java/missao/desktop/LancadorDesktop.java
 ```
@@ -79,4 +86,6 @@ parte02/
 
 | Recurso | Origem | Licença |
 |---|---|---|
+| `assets/imagens/*.png` (nave, professor, engenheiro, astronauta, asteroide, inimigo, plataforma, terreno, vida) | **Gerados pelo projeto** em `ferramentas/GeradorDeAssets.java` (desenho com Java 2D) | Próprios |
+| `assets/sons/*.wav` (mover, embarcar, colisão, limite, vitória, derrota) | **Gerados pelo projeto** em `ferramentas/GeradorDeAssets.java` (síntese de ondas e ruído) | Próprios |
 | `assets/fontes/DejaVuSans.ttf` e `DejaVuSans-Bold.ttf` | [DejaVu Fonts](https://dejavu-fonts.github.io/) | Bitstream Vera (livre), ver `LICENCA-DejaVu.txt` |

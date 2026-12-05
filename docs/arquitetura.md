@@ -392,7 +392,7 @@ O comportamento do jogo não mudou: as mesmas 2.000 partidas automáticas com se
 
 ## 13. Sprint 2 — módulos de plataforma, telas e ciclo de vida (planejamento)
 
-> **Situação:** MM-04 (#4) implementou a estrutura de módulos, o lançador desktop, a classe principal com o ciclo de vida e o menu. MM-05 (#5) ligou a `Partida` às telas e ao teclado: o jogo é jogável do começo ao fim, com formas simples (círculos coloridos). Os sprites, o HUD final e os sons entram na MM-06 (#6).
+> **Situação:** MM-04 (#4) implementou a estrutura de módulos, o lançador desktop, a classe principal com o ciclo de vida e o menu. MM-05 (#5) ligou a `Partida` às telas e ao teclado: o jogo é jogável do começo ao fim. MM-06 (#6) trocou as formas por imagens, acrescentou sons, efeitos visuais e o painel com corações de vida. Imagens e sons são gerados pelo próprio projeto (`ferramentas/GeradorDeAssets.java`).
 
 ### 13.1 Estrutura em módulos
 
@@ -494,14 +494,19 @@ flowchart LR
 1. A cada quadro, verifica as teclas da partida; `TecladoGrafico.paraComando(tecla)` traduz a tecla em `Comando` (W/A/S/D e setas → movimento; C/espaço → embarcar; Q/ESC → abandonar).
 2. Chama `partida.executar(comando)` e recebe o `ResultadoTurno`.
 3. `MensagensDoTurno.de(resultado, nave)` transforma os eventos em textos para o painel (as mesmas mensagens do console).
-4. Desenha o mapa com `ShapeRenderer` (casas e um círculo colorido por elemento, com o símbolo que o próprio elemento informa) e o painel com `SpriteBatch` e as fontes.
-5. Quando a `Partida` termina, espera 1,2 s e troca para a `TelaFimDeJogo`.
+4. `SonsDoTurno.de(resultado)` escolhe os sons do turno (mover, embarcar, colisão, limite, vitória, derrota) e a tela os toca; os eventos `COLISAO` e `EMBARCOU` também disparam efeitos visuais (o mapa pisca em vermelho; um "+20" sobe da casa).
+5. Desenha com `SpriteBatch`: terreno em cada casa, plataforma, a imagem de cada elemento e a nave por cima, deslizando entre as casas e girando para a direção do movimento; depois, o painel com corações de vida e a legenda com as imagens.
+6. Quando a `Partida` termina, espera 1,5 s e troca para a `TelaFimDeJogo`.
 
-`TecladoGrafico` e `MensagensDoTurno` não desenham nada, por isso têm testes próprios que rodam sem janela (`TecladoGraficoTest`, `MensagensDoTurnoTest`).
+`TecladoGrafico`, `MensagensDoTurno` e `SonsDoTurno` não desenham nem tocam nada, por isso têm testes próprios que rodam sem janela, sem áudio e sem relógio real (`TecladoGraficoTest`, `MensagensDoTurnoTest`, `SonsDoTurnoTest`).
 
-**Troca e descarte de telas:** toda troca passa por `JogoMissaoMarte.trocarTela`, que mostra a nova tela e chama `dispose()` da anterior. As telas não criam recursos gráficos próprios: usam o `SpriteBatch`, o `ShapeRenderer` e as fontes da classe `Recursos`, criados uma vez e liberados ao fechar o jogo. A `TelaConfiguracao`, que registra um `InputAdapter` para receber a digitação do nome, remove esse registro em `hide()`, para que as próximas telas não continuem recebendo as teclas.
+**Efeitos sem duplicar regras:** a tela nunca verifica se a nave está sobre um asteroide nem recalcula pontos. Ela só reage aos `Evento`s do `ResultadoTurno`: `COLISAO` → som + piscar; `EMBARCOU` → som + "+N"; `VITORIA`/`SEM_VIDAS`/`SEM_PONTOS` → som de vitória ou derrota. O deslizar e o giro da nave são apenas animação: a posição real continua sendo a da `Nave`, no domínio.
 
-**Limitação desta etapa:** as cores dos elementos estão em `Paleta.corDo(simbolo)`, um `switch` pelo símbolo. Na MM-06, os círculos serão trocados por imagens; o ideal é que a escolha da imagem também parta do próprio elemento, para não precisar alterar a tela a cada novo tipo.
+**Troca e descarte de telas:** toda troca passa por `JogoMissaoMarte.trocarTela`, que mostra a nova tela e chama `dispose()` da anterior. As telas não criam recursos gráficos próprios: usam o `SpriteBatch`, as fontes, as texturas (imagens) e os sons da classe `Recursos`, carregados uma vez e liberados no `dispose()` ao fechar o jogo. A `TelaConfiguracao`, que registra um `InputAdapter` para receber a digitação do nome, remove esse registro em `hide()`, para que as próximas telas não continuem recebendo as teclas.
+
+**Escolha da imagem de cada elemento:** a classe `Recursos` tem uma tabela símbolo → imagem (`registrarImagem('P', "professor.png")`). A `TelaPartida` pede `recursos.getImagem(elemento.getSimbolo())`, usando o símbolo que o próprio elemento informa. Para um novo tipo de elemento, basta uma linha nessa tabela; a tela não muda. O domínio continua sem saber de arquivos de imagem.
+
+**Origem dos recursos:** as 9 imagens (64×64) e os 6 sons (WAV) são **desenhados e sintetizados por código** em `parte02/ferramentas/GeradorDeAssets.java` (Java 2D para as imagens; ondas senoidais e ruído para os sons), com sementes fixas. Para gerá-los de novo: `java ferramentas/GeradorDeAssets.java` na pasta `parte02`. A única obra de terceiros é a fonte DejaVu, de licença livre.
 
 ### 13.4 Como o jogo reutiliza código entre desktop e Android
 

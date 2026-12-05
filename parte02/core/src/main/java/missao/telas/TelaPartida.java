@@ -1,22 +1,24 @@
 package missao.telas;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.badlogic.gdx.utils.Align;
 
 import missao.aplicacao.Comando;
+import missao.aplicacao.Evento;
 import missao.aplicacao.Partida;
 import missao.aplicacao.ResultadoTurno;
 import missao.dominio.Dificuldade;
+import missao.dominio.Direcao;
 import missao.dominio.ElementoEspacial;
 import missao.dominio.Mapa;
 import missao.dominio.Missao;
@@ -26,11 +28,14 @@ import missao.dominio.Passageiro;
 /**
  * Tela da partida. Faz três coisas, e só elas:
  *  1. lê o teclado e converte a tecla em Comando (TecladoGrafico);
- *  2. entrega o comando à Partida e guarda as mensagens do ResultadoTurno;
- *  3. desenha o estado da missão (mapa à esquerda, informações à direita).
+ *  2. entrega o comando à Partida e reage ao ResultadoTurno com mensagens,
+ *     sons e efeitos visuais (MensagensDoTurno, SonsDoTurno);
+ *  3. desenha o estado da missão (mapa à esquerda, painel à direita).
  *
  * Quem decide colisão, pontos, vidas e vitória é a Partida, da camada de
- * aplicação, a mesma usada pelo console na parte01.
+ * aplicação, a mesma usada pelo console na parte01. Os efeitos (piscar em
+ * vermelho, "+20" subindo, nave deslizando) são só visuais: partem dos
+ * eventos que a Partida informou.
  */
 public class TelaPartida extends TelaBase {
 
@@ -39,20 +44,32 @@ public class TelaPartida extends TelaBase {
     private static final float MAPA_Y = 40;
     private static final float PAINEL_X = 690;
     private static final int MAXIMO_DE_MENSAGENS = 3;
+    private static final float DURACAO_DESLIZE = 0.12f;
+    private static final float DURACAO_FLASH = 0.45f;
+    private static final float DURACAO_TEXTO_GANHO = 0.9f;
 
     private final Partida partida;
     private final List<String> mensagens = new ArrayList<>();
+    private final List<TextoFlutuante> textosFlutuantes = new ArrayList<>();
     private float atrasoParaFim = -1;
+
+    // Estado apenas visual (não afeta as regras)
+    private float naveVisualX;
+    private float naveVisualY;
+    private float rotacaoNave;
+    private float flash;
 
     public TelaPartida(JogoMissaoMarte jogo, String piloto, Mapa mapa, Dificuldade dificuldade) {
         super(jogo);
         Missao missao = jogo.getGerador().gerar(mapa, dificuldade);
         this.partida = new Partida(missao, dificuldade, piloto, jogo.getRandom(), jogo.getRelogio());
+        naveVisualX = missao.getNave().getX();
+        naveVisualY = missao.getNave().getY();
         mensagens.add("Boa missão, " + piloto + "!");
     }
 
     // ------------------------------------------------------------------
-    // Entrada: tecla -> Comando -> Partida
+    // Entrada: tecla -> Comando -> Partida -> reações
     // ------------------------------------------------------------------
 
     @Override
@@ -69,12 +86,41 @@ public class TelaPartida extends TelaBase {
     }
 
     private void executar(Comando comando) {
+        if (comando.ehMovimento()) {
+            rotacaoNave = rotacaoPara(comando.getDirecao());
+        }
         ResultadoTurno resultado = partida.executar(comando);
-        for (String mensagem : MensagensDoTurno.de(resultado, partida.getMissao().getNave())) {
+        Nave nave = partida.getMissao().getNave();
+
+        for (String mensagem : MensagensDoTurno.de(resultado, nave)) {
             adicionarMensagem(mensagem);
         }
+        for (Som som : SonsDoTurno.de(resultado)) {
+            recursos.tocar(som);
+        }
+        if (resultado.contem(Evento.COLISAO)) {
+            flash = DURACAO_FLASH;
+        }
+        if (resultado.contem(Evento.EMBARCOU)) {
+            textosFlutuantes.add(new TextoFlutuante("+" + resultado.embarcado().getPontuacao(),
+                    nave.getX(), nave.getY()));
+        }
         if (partida.getEstado().terminou()) {
-            atrasoParaFim = 1.2f; // deixa o jogador ver o último quadro antes do resumo
+            atrasoParaFim = 1.5f; // deixa o jogador ver o último quadro antes do resumo
+        }
+    }
+
+    /** A imagem da nave aponta para cima; gira conforme a direção do movimento. */
+    private static float rotacaoPara(Direcao direcao) {
+        switch (direcao) {
+            case DIREITA:
+                return -90;
+            case BAIXO:
+                return 180;
+            case ESQUERDA:
+                return 90;
+            default:
+                return 0;
         }
     }
 
@@ -91,15 +137,15 @@ public class TelaPartida extends TelaBase {
 
     @Override
     protected void desenhar(SpriteBatch batch, float delta) {
+        atualizarAnimacoes(delta);
+
         Missao missao = partida.getMissao();
         Mapa mapa = missao.getMapa();
-        int casas = mapa.getMax() - mapa.getMin() + 1;
-        float lado = LADO_MAPA / casas;
-
-        desenharCasasEElementos(missao, lado);
+        float lado = LADO_MAPA / (mapa.getMax() - mapa.getMin() + 1);
 
         batch.begin();
-        desenharSimbolos(batch, missao, lado);
+        desenharMapa(batch, missao, lado);
+        desenharEfeitos(batch, mapa, lado);
         desenharPainel(batch, missao);
         batch.end();
 
@@ -111,65 +157,96 @@ public class TelaPartida extends TelaBase {
         }
     }
 
-    /** Formas: casas do tabuleiro, plataforma e um círculo colorido para cada elemento. */
-    private void desenharCasasEElementos(Missao missao, float lado) {
-        Mapa mapa = missao.getMapa();
-        ShapeRenderer formas = recursos.getFormas();
-        formas.setProjectionMatrix(viewport.getCamera().combined);
-        formas.begin(ShapeType.Filled);
-        for (int x = mapa.getMin(); x <= mapa.getMax(); x++) {
-            for (int y = mapa.getMin(); y <= mapa.getMax(); y++) {
-                float px = telaX(mapa, x, lado);
-                float py = telaY(mapa, y, lado);
-                formas.setColor(mapa.ehBase(x, y) ? Paleta.PLATAFORMA : Paleta.CASA);
-                formas.rect(px + 1, py + 1, lado - 2, lado - 2);
-
-                ElementoEspacial elemento = missao.elementoEm(x, y);
-                if (elemento != null) {
-                    formas.setColor(Paleta.corDo(elemento.getSimbolo()));
-                    formas.circle(px + lado / 2, py + lado / 2, lado * 0.38f);
-                }
+    private void atualizarAnimacoes(float delta) {
+        Nave nave = partida.getMissao().getNave();
+        float passo = Math.min(1f, delta / DURACAO_DESLIZE);
+        naveVisualX += (nave.getX() - naveVisualX) * passo;
+        naveVisualY += (nave.getY() - naveVisualY) * passo;
+        flash = Math.max(0, flash - delta);
+        Iterator<TextoFlutuante> it = textosFlutuantes.iterator();
+        while (it.hasNext()) {
+            TextoFlutuante texto = it.next();
+            texto.tempo += delta;
+            if (texto.tempo > DURACAO_TEXTO_GANHO) {
+                it.remove();
             }
         }
-        formas.end();
     }
 
-    /** Textos: o símbolo de cada elemento por cima do círculo, e o L da plataforma vazia. */
-    private void desenharSimbolos(SpriteBatch batch, Missao missao, float lado) {
+    private void desenharMapa(SpriteBatch batch, Missao missao, float lado) {
         Mapa mapa = missao.getMapa();
-        BitmapFont fonte = lado >= 36 ? recursos.getFonteTexto() : recursos.getFontePequena();
+
+        // moldura e terreno
+        batch.setColor(Paleta.BORDA_MAPA);
+        batch.draw(recursos.getPixel(), MAPA_X - 3, MAPA_Y - 3, LADO_MAPA + 6, LADO_MAPA + 6);
+        batch.setColor(Color.WHITE);
         for (int x = mapa.getMin(); x <= mapa.getMax(); x++) {
             for (int y = mapa.getMin(); y <= mapa.getMax(); y++) {
-                ElementoEspacial elemento = missao.elementoEm(x, y);
-                String simbolo = elemento != null ? String.valueOf(elemento.getSimbolo())
-                        : mapa.ehBase(x, y) ? "L" : null;
-                if (simbolo != null) {
-                    float py = telaY(mapa, y, lado) + lado / 2 + fonte.getCapHeight() / 2;
-                    fonte.setColor(Color.BLACK);
-                    fonte.draw(batch, simbolo, telaX(mapa, x, lado), py, lado, Align.center, false);
-                }
+                batch.draw(recursos.getTerreno(), telaX(mapa, x, lado), telaY(mapa, y, lado), lado, lado);
             }
         }
-        recursos.getFonteTexto().setColor(Color.WHITE);
-        recursos.getFontePequena().setColor(Color.LIGHT_GRAY);
+        batch.draw(recursos.getPlataforma(), telaX(mapa, Mapa.BASE_X, lado), telaY(mapa, Mapa.BASE_Y, lado), lado, lado);
+
+        // elementos (a nave é desenhada por último, por cima, com animação)
+        Nave nave = missao.getNave();
+        for (ElementoEspacial elemento : missao.getElementos()) {
+            if (elemento == nave) {
+                continue;
+            }
+            Texture imagem = recursos.getImagem(elemento.getSimbolo());
+            if (imagem != null) {
+                batch.draw(imagem, telaX(mapa, elemento.getX(), lado), telaY(mapa, elemento.getY(), lado), lado, lado);
+            }
+        }
+
+        Texture imagemNave = recursos.getImagem(nave.getSimbolo());
+        float nx = MAPA_X + (naveVisualX - mapa.getMin()) * lado;
+        float ny = MAPA_Y + (mapa.getMax() - naveVisualY) * lado;
+        batch.draw(imagemNave, nx, ny, lado / 2, lado / 2, lado, lado, 1f, 1f, rotacaoNave,
+                0, 0, imagemNave.getWidth(), imagemNave.getHeight(), false, false);
     }
 
-    /** Painel da direita (HUD): estado da partida, legenda, mensagens e controles. */
+    private void desenharEfeitos(SpriteBatch batch, Mapa mapa, float lado) {
+        if (flash > 0) {
+            Color c = Paleta.FLASH_COLISAO;
+            batch.setColor(c.r, c.g, c.b, 0.45f * flash / DURACAO_FLASH);
+            batch.draw(recursos.getPixel(), MAPA_X, MAPA_Y, LADO_MAPA, LADO_MAPA);
+            batch.setColor(Color.WHITE);
+        }
+        BitmapFont fonte = recursos.getFonteTexto();
+        for (TextoFlutuante texto : textosFlutuantes) {
+            float progresso = texto.tempo / DURACAO_TEXTO_GANHO;
+            Color c = Paleta.TEXTO_GANHO;
+            fonte.setColor(c.r, c.g, c.b, 1f - progresso);
+            fonte.draw(batch, texto.texto, telaX(mapa, texto.x, lado),
+                    telaY(mapa, texto.y, lado) + lado + progresso * lado, lado, Align.center, false);
+        }
+        fonte.setColor(Color.WHITE);
+    }
+
+    /** Painel da direita (HUD): estado da partida, vidas, legenda, mensagens e controles. */
     private void desenharPainel(SpriteBatch batch, Missao missao) {
         Nave nave = missao.getNave();
         BitmapFont texto = recursos.getFonteTexto();
         BitmapFont pequena = recursos.getFontePequena();
-        float y = ALTURA - 40;
+        float largura = LARGURA - PAINEL_X - 10;
 
+        batch.setColor(Paleta.FUNDO_PAINEL);
+        batch.draw(recursos.getPixel(), PAINEL_X - 12, 20, largura + 18, ALTURA - 40);
+        batch.setColor(Color.WHITE);
+
+        float y = ALTURA - 40;
         texto.draw(batch, partida.getPiloto(), PAINEL_X, y);
         y -= 30;
         pequena.draw(batch, "Dificuldade: " + partida.getDificuldade(), PAINEL_X, y);
         y -= 40;
 
         texto.draw(batch, "Pontos: " + partida.getPontos(), PAINEL_X, y);
-        y -= 32;
-        texto.draw(batch, "Vidas: " + nave.getVidas(), PAINEL_X, y);
-        y -= 32;
+        y -= 34;
+        for (int i = 0; i < nave.getVidas(); i++) {
+            batch.draw(recursos.getVida(), PAINEL_X + i * 30, y - 24, 26, 26);
+        }
+        y -= 38;
         texto.draw(batch, "A bordo: " + nave.getQuantidadeEmbarcada() + "/" + nave.getCapacidade(), PAINEL_X, y);
         y -= 32;
         texto.draw(batch, "Restantes: " + missao.getPassageiros().size(), PAINEL_X, y);
@@ -177,19 +254,24 @@ public class TelaPartida extends TelaBase {
         pequena.draw(batch, "Movimentos: " + partida.getMovimentos()
                 + "   Tempo: " + partida.getTempoDeJogoSegundos() + "s", PAINEL_X, y);
         y -= 26;
-        pequena.draw(batch, resumoDosPassageiros(missao), PAINEL_X, y, LARGURA - PAINEL_X - 10, Align.left, true);
+        pequena.draw(batch, resumoDosPassageiros(missao), PAINEL_X, y, largura, Align.left, true);
         y -= 50;
 
-        pequena.draw(batch, "Legenda:", PAINEL_X, y);
-        y -= 22;
+        // Legenda montada a partir dos elementos da missão: imagem + descrição
         for (Map.Entry<Character, String> item : legenda(missao).entrySet()) {
-            pequena.draw(batch, item.getKey() + " = " + item.getValue(), PAINEL_X + 10, y);
-            y -= 20;
+            Texture icone = recursos.getImagem(item.getKey());
+            if (icone != null) {
+                batch.draw(icone, PAINEL_X, y - 18, 22, 22);
+            }
+            pequena.draw(batch, item.getValue(), PAINEL_X + 30, y);
+            y -= 26;
         }
+        batch.draw(recursos.getPlataforma(), PAINEL_X, y - 18, 22, 22);
+        pequena.draw(batch, "Plataforma de pouso", PAINEL_X + 30, y);
 
         y = 225;
         for (String mensagem : mensagens) {
-            pequena.draw(batch, mensagem, PAINEL_X, y, LARGURA - PAINEL_X - 10, Align.left, true);
+            pequena.draw(batch, mensagem, PAINEL_X, y, largura, Align.left, true);
             y -= 42;
         }
 
@@ -215,13 +297,12 @@ public class TelaPartida extends TelaBase {
         return resumo.toString();
     }
 
-    /** Legenda montada a partir dos elementos da missão, como no console. */
+    /** Símbolo -> descrição de cada tipo presente na missão (cada elemento informa os dois). */
     private Map<Character, String> legenda(Missao missao) {
         Map<Character, String> legenda = new LinkedHashMap<>();
         for (ElementoEspacial elemento : missao.getElementos()) {
             legenda.putIfAbsent(elemento.getSimbolo(), elemento.getDescricao());
         }
-        legenda.put('L', "Plataforma de pouso");
         return legenda;
     }
 
@@ -232,5 +313,19 @@ public class TelaPartida extends TelaBase {
 
     private static float telaY(Mapa mapa, int y, float lado) {
         return MAPA_Y + (mapa.getMax() - y) * lado;
+    }
+
+    /** "+20" que sobe e desaparece sobre a casa do embarque. */
+    private static final class TextoFlutuante {
+        private final String texto;
+        private final int x;
+        private final int y;
+        private float tempo;
+
+        private TextoFlutuante(String texto, int x, int y) {
+            this.texto = texto;
+            this.x = x;
+            this.y = y;
+        }
     }
 }
