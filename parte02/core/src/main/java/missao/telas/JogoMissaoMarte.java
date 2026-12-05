@@ -1,8 +1,15 @@
 package missao.telas;
 
+import java.time.Clock;
+import java.util.Random;
+
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
+
+import missao.aplicacao.GeradorDeMissao;
+import missao.aplicacao.ranking.Ranking;
+import missao.infraestrutura.RankingEmArquivo;
 
 /**
  * Classe principal do jogo gráfico, entregue ao libGDX pelo lançador de cada
@@ -12,14 +19,19 @@ import com.badlogic.gdx.Screen;
  * da aplicação. Cada chamada é registrada no terminal com a etiqueta
  * "CicloDeVida", para que dê para observar a ordem em que acontecem.
  *
- * Game mostra uma tela (Screen) por vez e repassa a ela render, resize,
- * pause e resume.
+ * Também monta, uma vez, os objetos compartilhados pelas telas: o ranking,
+ * o gerador de missões, o sorteio e o relógio (os mesmos da parte01).
  */
 public class JogoMissaoMarte extends Game {
 
     static final String ETIQUETA = "CicloDeVida";
+    private static final String ARQUIVO_RANKING = "ranking.json";
 
     private Recursos recursos;
+    private Ranking ranking;
+    private GeradorDeMissao gerador;
+    private Random random;
+    private Clock relogio;
     private boolean primeiroQuadro = true;
 
     /** Uma vez, quando a aplicação abre: carrega recursos e mostra a primeira tela. */
@@ -27,6 +39,11 @@ public class JogoMissaoMarte extends Game {
     public void create() {
         Gdx.app.log(ETIQUETA, "create()");
         recursos = new Recursos();
+        random = new Random();
+        relogio = Clock.systemDefaultZone();
+        gerador = new GeradorDeMissao(random);
+        // Gdx.files.local: pasta de onde o jogo roda no desktop; armazenamento do app no Android
+        ranking = new Ranking(new RankingEmArquivo(Gdx.files.local(ARQUIVO_RANKING).file().toPath()));
         setScreen(new TelaMenu(this));
     }
 
@@ -85,5 +102,21 @@ public class JogoMissaoMarte extends Game {
 
     public Recursos getRecursos() {
         return recursos;
+    }
+
+    public Ranking getRanking() {
+        return ranking;
+    }
+
+    public GeradorDeMissao getGerador() {
+        return gerador;
+    }
+
+    public Random getRandom() {
+        return random;
+    }
+
+    public Clock getRelogio() {
+        return relogio;
     }
 }

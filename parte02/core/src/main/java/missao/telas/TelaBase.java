@@ -1,5 +1,6 @@
 package missao.telas;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -38,6 +39,16 @@ public abstract class TelaBase extends ScreenAdapter {
     @Override
     public void resize(int largura, int altura) {
         viewport.update(largura, altura, true);
+    }
+
+    /** true se alguma das teclas foi apertada neste quadro. */
+    protected static boolean apertou(int... teclas) {
+        for (int tecla : teclas) {
+            if (Gdx.input.isKeyJustPressed(tecla)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Lê teclado (ou toque) e decide o que fazer. */

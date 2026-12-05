@@ -3,7 +3,7 @@
 Versão gráfica do Missão Marte Unifor para desktop, feita com **libGDX** (Sprint 2, issues MM-04 a MM-06).
 Reaproveita as camadas `dominio`, `aplicacao` e `infraestrutura` da `parte01` (que continua intacta, com a versão de terminal).
 
-> **Situação atual: MM-04.** A janela abre com o menu; a partida gráfica entra na MM-05.
+> **Situação atual: MM-05 (#5).** O jogo é jogável do começo ao fim na janela, com formas simples (círculos coloridos). Imagens e sons entram na MM-06 (#6).
 
 ## O que é o libGDX
 
@@ -19,11 +19,20 @@ Uma biblioteca Java para jogos que roda o mesmo código em desktop, Android, iOS
 | Comando | O que faz |
 |---|---|
 | `.\gradlew.bat desktop:run` | **Abre o jogo** em uma janela |
-| `.\gradlew.bat core:test` | Roda os testes das regras (sem abrir janela) |
+| `.\gradlew.bat core:test` | Roda os 61 testes (regras e tradução de teclas/mensagens), sem abrir janela |
 | `.\gradlew.bat build` | Compila os dois módulos e roda os testes |
 | `.\gradlew.bat clean` | Apaga as pastas `build` |
 
 Ao rodar `desktop:run`, o terminal mostra as chamadas do **ciclo de vida** com a etiqueta `CicloDeVida`: `create()`, `resize(...)`, `TelaMenu.show()` e o primeiro `render()`. Minimizar a janela gera `pause()`; restaurar gera `resume()`; fechar (ESC ou opção 4) gera `dispose()`.
+
+## Como jogar
+
+1. No menu, aperte **1** (Nova missão).
+2. Digite o nome e aperte **ENTER**; escolha o tamanho do mapa com as **setas** e aperte **ENTER**; escolha a dificuldade com as **setas** (ou **F**, **M**, **D**) e aperte **ENTER** para decolar.
+3. Mova a nave com **W/A/S/D** ou **setas**; embarque com **C** ou **espaço**; abandone com **Q** ou **ESC**.
+4. Resgate todos os passageiros e volte à plataforma **L**.
+
+No menu: **2** mostra o ranking; **3** apaga o ranking (pede confirmação S/N); **4** ou **ESC** sai (pede confirmação S/N).
 
 ## Estrutura
 
@@ -40,10 +49,17 @@ parte02/
 │       ├── aplicacao/         mesmo código da parte01 (não usa libGDX)
 │       ├── infraestrutura/    mesmo código da parte01
 │       └── telas/             único pacote que usa o libGDX
-│           ├── JogoMissaoMarte.java   classe principal (ciclo de vida)
-│           ├── Recursos.java          SpriteBatch e fontes, liberados no dispose()
+│           ├── JogoMissaoMarte.java   classe principal (ciclo de vida, ranking, gerador)
+│           ├── Recursos.java          SpriteBatch, ShapeRenderer e fontes, liberados no dispose()
 │           ├── TelaBase.java          base das telas (área virtual 960 x 720)
-│           └── TelaMenu.java          menu principal
+│           ├── TelaMenu.java          menu com confirmações S/N
+│           ├── TelaConfiguracao.java  nome, tamanho do mapa e dificuldade
+│           ├── TelaPartida.java       mapa + painel; tecla -> Comando -> Partida
+│           ├── TelaFimDeJogo.java     resultado, estatísticas e registro no ranking
+│           ├── TelaRanking.java       Top 5
+│           ├── TecladoGrafico.java    tecla -> Comando
+│           ├── MensagensDoTurno.java  eventos do turno -> textos
+│           └── Paleta.java            cores dos elementos (até a MM-06)
 └── desktop/                   MÓDULO DESKTOP: só abre a janela
     └── src/main/java/missao/desktop/LancadorDesktop.java
 ```

@@ -1,5 +1,7 @@
 package missao.telas;
 
+import java.io.UncheckedIOException;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -7,8 +9,7 @@ import com.badlogic.gdx.utils.Align;
 
 /**
  * Menu principal da versão gráfica, com as mesmas opções do console.
- * Nesta etapa (MM-04), as opções 1 e 2 ainda mostram um aviso: a partida
- * gráfica é ligada na MM-05.
+ * Apagar o ranking e sair pedem confirmação (S/N), como no console.
  */
 public class TelaMenu extends TelaBase {
 
@@ -19,6 +20,10 @@ public class TelaMenu extends TelaBase {
         "4. Sair"
     };
 
+    /** Pergunta de confirmação em aberto, se houver. */
+    private enum Pergunta { NENHUMA, APAGAR_RANKING, SAIR }
+
+    private Pergunta pergunta = Pergunta.NENHUMA;
     private String aviso = "";
 
     public TelaMenu(JogoMissaoMarte jogo) {
@@ -32,14 +37,41 @@ public class TelaMenu extends TelaBase {
 
     @Override
     protected void tratarEntrada() {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1) || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_1)) {
-            aviso = "A partida gráfica chega na próxima etapa (MM-05).";
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2) || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_2)
-                || Gdx.input.isKeyJustPressed(Input.Keys.NUM_3) || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_3)) {
-            aviso = "O ranking gráfico chega na próxima etapa.";
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4) || Gdx.input.isKeyJustPressed(Input.Keys.NUMPAD_4)
-                || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            Gdx.app.exit();
+        if (pergunta != Pergunta.NENHUMA) {
+            tratarConfirmacao();
+            return;
+        }
+        if (apertou(Input.Keys.NUM_1, Input.Keys.NUMPAD_1)) {
+            jogo.trocarTela(new TelaConfiguracao(jogo));
+        } else if (apertou(Input.Keys.NUM_2, Input.Keys.NUMPAD_2)) {
+            jogo.trocarTela(new TelaRanking(jogo));
+        } else if (apertou(Input.Keys.NUM_3, Input.Keys.NUMPAD_3)) {
+            pergunta = Pergunta.APAGAR_RANKING;
+        } else if (apertou(Input.Keys.NUM_4, Input.Keys.NUMPAD_4, Input.Keys.ESCAPE)) {
+            pergunta = Pergunta.SAIR;
+        }
+    }
+
+    private void tratarConfirmacao() {
+        if (apertou(Input.Keys.S)) {
+            if (pergunta == Pergunta.SAIR) {
+                Gdx.app.exit();
+            } else {
+                apagarRanking();
+            }
+            pergunta = Pergunta.NENHUMA;
+        } else if (apertou(Input.Keys.N, Input.Keys.ESCAPE)) {
+            aviso = "Operação cancelada.";
+            pergunta = Pergunta.NENHUMA;
+        }
+    }
+
+    private void apagarRanking() {
+        try {
+            jogo.getRanking().apagar();
+            aviso = "Histórico de ranking apagado!";
+        } catch (UncheckedIOException e) {
+            aviso = e.getMessage();
         }
     }
 
@@ -56,7 +88,15 @@ public class TelaMenu extends TelaBase {
             y -= 50;
         }
 
-        recursos.getFontePequena().draw(batch, aviso, 0, 150, LARGURA, Align.center, false);
+        String rodape;
+        if (pergunta == Pergunta.APAGAR_RANKING) {
+            rodape = "Você realmente deseja apagar o histórico de ranking? (S/N)";
+        } else if (pergunta == Pergunta.SAIR) {
+            rodape = "Você realmente deseja sair do jogo? (S/N)";
+        } else {
+            rodape = aviso;
+        }
+        recursos.getFonteTexto().draw(batch, rodape, 0, 150, LARGURA, Align.center, false);
         recursos.getFontePequena().draw(batch, "Pressione o número da opção  |  ESC sai", 0, 60, LARGURA, Align.center, false);
         batch.end();
     }

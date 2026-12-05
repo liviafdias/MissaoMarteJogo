@@ -392,7 +392,7 @@ O comportamento do jogo não mudou: as mesmas 2.000 partidas automáticas com se
 
 ## 13. Sprint 2 — módulos de plataforma, telas e ciclo de vida (planejamento)
 
-> **Situação:** a estrutura de módulos, o lançador desktop, a classe principal com o ciclo de vida e o menu foram implementados na MM-04. A partida gráfica (13.3) entra na MM-05 e os sprites, HUD e sons na MM-06.
+> **Situação:** MM-04 (#4) implementou a estrutura de módulos, o lançador desktop, a classe principal com o ciclo de vida e o menu. MM-05 (#5) ligou a `Partida` às telas e ao teclado: o jogo é jogável do começo ao fim, com formas simples (círculos coloridos). Os sprites, o HUD final e os sons entram na MM-06 (#6).
 
 ### 13.1 Estrutura em módulos
 
@@ -407,7 +407,7 @@ parte02/
 │       ├── dominio/       mesmo código da parte01
 │       ├── aplicacao/     mesmo código da parte01
 │       ├── infraestrutura/ mesmo código da parte01
-│       └── telas/         JogoMissaoMarte, Recursos, TelaBase, TelaMenu (MM-04); demais telas nas próximas etapas
+│       └── telas/         telas e tradução teclado → Comando (único pacote que usa o libGDX)
 └── desktop/               lançador da janela no computador
     └── src/main/java/missao/desktop/LancadorDesktop.java
 ```
@@ -462,12 +462,22 @@ Cada momento do jogo é uma **tela** (`Screen`) com seu próprio ciclo de vida. 
 
 ```mermaid
 flowchart LR
-    Menu[TelaMenu] -->|Nova missão| Partida[TelaPartida]
-    Partida -->|vitória ou derrota| Fim[TelaFimDeJogo]
-    Fim -->|voltar| Menu
-    Menu -->|Ranking| Ranking[TelaRanking]
-    Ranking -->|voltar| Menu
+    Menu[TelaMenu] -->|1| Config[TelaConfiguracao]
+    Config -->|ENTER| Partida[TelaPartida]
+    Config -->|ESC| Menu
+    Partida -->|vitória, derrota ou abandono| Fim[TelaFimDeJogo]
+    Fim -->|ENTER| Menu
+    Menu -->|2| Ranking[TelaRanking]
+    Ranking -->|ENTER| Menu
 ```
+
+| Tela | O que mostra | Entrada |
+|---|---|---|
+| `TelaMenu` | As 4 opções; confirmação S/N para apagar o ranking e para sair | Teclas 1 a 4, ESC, S/N |
+| `TelaConfiguracao` | Nome do piloto, tamanho do mapa (2 a 15) e dificuldade, em três passos | Digitação do nome (`InputAdapter.keyTyped`), setas, F/M/D, ENTER, BACKSPACE, ESC |
+| `TelaPartida` | Mapa à esquerda; à direita, piloto, pontos, vidas, a bordo, restantes, movimentos, tempo, legenda e mensagens do turno | WASD ou setas, C ou espaço, Q ou ESC |
+| `TelaFimDeJogo` | Resultado; na vitória, estatísticas e registro no ranking | ENTER |
+| `TelaRanking` | Top 5 (mesmo `ranking.json` do console) | ENTER |
 
 | Método da tela | Quando é chamado |
 |---|---|
@@ -478,6 +488,20 @@ flowchart LR
 | `dispose()` | Quando a tela não será mais usada |
 
 **O que uma tela faz e o que ela não faz:** a tela **lê a entrada** (teclado, e toque na Sprint 4), **converte em um `Comando`**, chama `Partida.executar(comando)` e **desenha** o estado da missão e os `Evento`s do `ResultadoTurno` (sons, efeitos, mensagens). A tela **não decide** se houve colisão, quantos pontos o jogador tem ou se ele venceu: isso continua na `Partida` e na `Missao`. É o mesmo papel que o pacote `console` tem na `parte01`, agora com gráficos.
+
+**Como isso aparece no código da `TelaPartida`:**
+
+1. A cada quadro, verifica as teclas da partida; `TecladoGrafico.paraComando(tecla)` traduz a tecla em `Comando` (W/A/S/D e setas → movimento; C/espaço → embarcar; Q/ESC → abandonar).
+2. Chama `partida.executar(comando)` e recebe o `ResultadoTurno`.
+3. `MensagensDoTurno.de(resultado, nave)` transforma os eventos em textos para o painel (as mesmas mensagens do console).
+4. Desenha o mapa com `ShapeRenderer` (casas e um círculo colorido por elemento, com o símbolo que o próprio elemento informa) e o painel com `SpriteBatch` e as fontes.
+5. Quando a `Partida` termina, espera 1,2 s e troca para a `TelaFimDeJogo`.
+
+`TecladoGrafico` e `MensagensDoTurno` não desenham nada, por isso têm testes próprios que rodam sem janela (`TecladoGraficoTest`, `MensagensDoTurnoTest`).
+
+**Troca e descarte de telas:** toda troca passa por `JogoMissaoMarte.trocarTela`, que mostra a nova tela e chama `dispose()` da anterior. As telas não criam recursos gráficos próprios: usam o `SpriteBatch`, o `ShapeRenderer` e as fontes da classe `Recursos`, criados uma vez e liberados ao fechar o jogo. A `TelaConfiguracao`, que registra um `InputAdapter` para receber a digitação do nome, remove esse registro em `hide()`, para que as próximas telas não continuem recebendo as teclas.
+
+**Limitação desta etapa:** as cores dos elementos estão em `Paleta.corDo(simbolo)`, um `switch` pelo símbolo. Na MM-06, os círculos serão trocados por imagens; o ideal é que a escolha da imagem também parta do próprio elemento, para não precisar alterar a tela a cada novo tipo.
 
 ### 13.4 Como o jogo reutiliza código entre desktop e Android
 
