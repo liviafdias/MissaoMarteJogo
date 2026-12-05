@@ -1,0 +1,38 @@
+### Requisições de exemplo (extensão REST Client do VS Code)
+@base = http://localhost:8080
+
+### Cadastro
+POST {{base}}/api/jogadores
+Content-Type: application/json
+
+{"nome": "Livia", "senha": "segredo123"}
+
+### Login (copie o token da resposta para a variável abaixo)
+POST {{base}}/api/sessoes
+Content-Type: application/json
+
+{"nome": "Livia", "senha": "segredo123"}
+
+###
+@token = COLE_O_TOKEN_AQUI
+
+### Registrar partida
+POST {{base}}/api/partidas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"pontuacao": 42, "dificuldade": "MEDIO", "passageirosResgatados": 4, "movimentos": 21, "tempoSegundos": 35, "vitoria": true}
+
+### Meu histórico
+GET {{base}}/api/partidas/minhas
+Authorization: Bearer {{token}}
+
+### Ranking global
+GET {{base}}/api/ranking
+
+### Logout
+DELETE {{base}}/api/sessoes/atual
+Authorization: Bearer {{token}}
+
+### Saúde
+GET {{base}}/actuator/health

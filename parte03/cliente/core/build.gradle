@@ -1,0 +1,23 @@
+// Módulo CORE: o jogo em si (regras + telas), igual em qualquer plataforma
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    // API do libGDX, comum a desktop e Android
+    api "com.badlogicgames.gdx:gdx:$gdxVersion"
+    // Gera fontes com acentos a partir de um arquivo .ttf
+    api "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
+
+    testImplementation platform("org.junit:junit-bom:$junitVersion")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}

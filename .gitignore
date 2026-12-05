@@ -20,7 +20,15 @@ local.properties
 # Ranking gerado ao jogar
 ranking.json
 
+# Banco de dados local do servidor (H2)
+dados/
+*.mv.db
+*.trace.db
+
 # Segredos e logs
 .env
 *.log
 .DS_Store
+
+# Anotações pessoais (podem conter dados privados; nunca versionar)
+melhorias.txt

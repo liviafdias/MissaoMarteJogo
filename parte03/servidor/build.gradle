@@ -1,0 +1,42 @@
+// Servidor do Missão Marte: projeto independente, não depende do código do cliente
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.3'
+}
+
+group = 'missao'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // A "BOM" do Spring Boot define versões compatíveis para todas as bibliotecas abaixo
+    implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+    testImplementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'      // API REST (Spring MVC + Tomcat)
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'    // persistência com JPA/Hibernate
+    implementation 'org.springframework.boot:spring-boot-starter-validation'  // validação dos dados recebidos
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'    // verificação de saúde (/actuator/health)
+    implementation 'org.springframework.security:spring-security-crypto'      // hash de senha com BCrypt
+    runtimeOnly 'com.h2database:h2'                                           // banco de dados H2
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+    // Mantém os nomes dos parâmetros (usados pelo Spring em @PathVariable/@RequestParam)
+    options.compilerArgs << '-parameters'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}

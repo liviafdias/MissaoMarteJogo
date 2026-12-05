@@ -1,0 +1,8 @@
+// Configurações comuns a todos os módulos (core e desktop)
+subprojects {
+    // Compila para Java 17 (exigência do Guião), mesmo com um JDK mais novo instalado
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 17
+        options.encoding = 'UTF-8'
+    }
+}

@@ -541,3 +541,92 @@ configurations.configureEach {
 O `core` não é afetado: ele não usa o LWJGL, que é exclusivo do desktop (o Android usa outro backend). Além disso, a tarefa `run` passa ao Java a opção `--enable-native-access=ALL-UNNAMED` quando o JDK é 22 ou mais novo, para evitar avisos sobre o uso de bibliotecas nativas pelo LWJGL.
 
 **Fontes:** notas de versão do gdx-liftoff 1.14.0.8 e do libGDX 1.14.1/1.14.2 (libgdx.com).
+
+## 14. Sprint 3 — servidor Spring Boot (MM-07 e MM-08)
+
+O servidor fica em `parte03/servidor/` e é um projeto Gradle **independente**: não importa nada do jogo. A API completa (rotas, exemplos, códigos de erro) está documentada em `parte03/servidor/README.md`; aqui ficam as decisões e o porquê.
+
+### 14.1 O que o Guião exige × o que eu (Claude) decidi
+
+| Item | Origem |
+|---|---|
+| Servidor separado do cliente, com Spring Boot | Guião |
+| Cadastro, login, registro de partida, histórico do jogador e ranking global | Guião (issues MM-07 e MM-08) |
+| Senha guardada como hash; nada de segredos no código, no Git ou em logs | Guião |
+| Usar DTOs, sem expor entidades na API; erros padronizados | Guião |
+| Testes de casos válidos e inválidos | Guião |
+| Banco H2 em arquivo; token opaco em vez de JWT; interceptador em vez do Spring Security completo; regras do ranking (maior pontuação por jogador, só vitórias, desempate pelo nome) | **Decisões minhas (Claude)**, explicadas abaixo; podem ser revistas |
+
+### 14.2 Camadas do servidor
+
+Cada pacote (`jogador`, `autenticacao`, `partida`, `ranking`) segue o mesmo caminho:
+
+```text
+requisição HTTP ──► Controller ──► Serviço ──► Repositório ──► banco H2
+                    (valida DTO)   (regras)    (Spring Data JPA)
+```
+
+- **Controller:** só traduz HTTP ↔ Java. Recebe um *record* de requisição (`@Valid` dispara as validações) e devolve um *record* de resposta.
+- **Serviço:** as regras (nome repetido, conferir senha, criar sessão...). É onde está o `@Transactional`.
+- **Repositório:** interface; o Spring Data gera a implementação a partir do nome do método (`findByNomeIgnoreCase`).
+- **Entidade** (`Jogador`, `Sessao`, `PartidaRegistrada`): a forma da tabela. **Nunca** sai na resposta; por isso o hash da senha nunca vaza.
+
+É a mesma ideia da parte 01 (domínio que não conhece a interface): o serviço não sabe que existe HTTP, e o controller não sabe que existe banco.
+
+### 14.3 Segurança
+
+- **Senha → BCrypt.** É um hash lento de propósito e com "sal" aleatório: duas pessoas com a mesma senha têm hashes diferentes, e testar milhões de senhas fica caro. O BCrypt só considera 72 bytes, então a senha é limitada a 72 (acima disso, partes da senha seriam ignoradas sem aviso).
+- **Login com a mesma mensagem para "nome não existe" e "senha errada"** (`Nome ou senha incorretos.`): assim ninguém descobre quais nomes estão cadastrados.
+- **Token opaco, não JWT.** No login o servidor sorteia 32 bytes (`SecureRandom`) e devolve como texto. O banco guarda **só o SHA-256** do token: quem tiver acesso ao banco não consegue usar as sessões. Escolhi o token opaco porque o logout é simples (apaga a sessão e o token morre na hora) e não há chave secreta de assinatura para guardar, que é justamente o tipo de segredo que o Guião proíbe de versionar. Um JWT exigiria essa chave e não pode ser "desligado" antes de expirar.
+- **Interceptador em vez do Spring Security completo.** O `InterceptadorDeAutenticacao` lê o cabeçalho `Authorization: Bearer ...`, valida a sessão e coloca o jogador na requisição antes de o controller rodar. Do Spring Security, uso só o módulo de criptografia (BCrypt). O framework completo resolveria o mesmo problema com muito mais configuração; para três rotas protegidas, o interceptador é mais fácil de ler e de explicar.
+- **Logs:** os records com senha ou token sobrescrevem `toString()` para mostrar `***`.
+- **Configuração por variáveis de ambiente** (`PORT`, `MISSAO_DB_URL`, `MISSAO_TOKEN_HORAS`), com valores padrão seguros; o arquivo do banco (`dados/`) está no `.gitignore`.
+
+### 14.4 Por que o servidor não recalcula a partida
+
+O cliente envia o **resultado** (pontuação, passageiros, movimentos, tempo, vitória). O servidor só confere se os números são plausíveis (faixas mínimas e máximas). Isso significa que um cliente adulterado poderia mandar uma pontuação falsa. Validar de verdade exigiria enviar todos os comandos e reproduzir a partida no servidor, copiando o domínio para lá. Para o escopo do trabalho, registrei como **limitação conhecida** em vez de duplicar a lógica do jogo.
+
+### 14.5 Ranking global
+
+- Considera a **maior pontuação de cada jogador**, para que uma pessoa não ocupe o Top 10 inteiro.
+- Só **vitórias** com pontuação positiva, como no ranking local das partes 01 e 02.
+- **Empate:** ordem alfabética do nome, para o resultado ser sempre o mesmo.
+- A consulta ao banco busca o máximo por jogador; a ordenação e o corte em 10 ficam em `ClassificacaoDoRanking`, uma classe sem Spring que é testada sozinha.
+
+### 14.6 Testes
+
+Os testes da API sobem o servidor inteiro com um H2 **em memória** e usam o `MockMvc`, que simula requisições HTTP sem abrir porta de rede. O banco é limpo antes de cada teste, então a ordem de execução não importa. Os casos cobrem cadastro e login válidos e inválidos, rotas sem token, token inventado, token expirado, logout, isolamento do histórico entre jogadores e as regras do ranking.
+
+### 14.7 Cliente: como o jogo conversa com o servidor (MM-09)
+
+O cliente fica em `parte03/cliente/`, uma cópia da parte 02 que ganhou a parte online (a parte 02 continua intacta). A integração segue as mesmas camadas das partes anteriores:
+
+```text
+telas (libGDX)                 TelaConta, TelaRankingGlobal, TelaHistorico, TelaFimDeJogo
+   │ usa
+aplicacao/online               ServicoOnline (interface) · ContaOnline · ResultadoOnline ...
+   ▲ implementa
+infraestrutura                 ClienteHttpDoServidor (HttpURLConnection + JSON do libGDX)
+```
+
+- **`ServicoOnline` é uma interface** (uma "porta"): diz *o que* o jogo precisa do servidor (cadastrar, entrar, sair, registrar partida, histórico, ranking), sem dizer *como*. As telas não conhecem URL, JSON nem HTTP. É o mesmo princípio do `RepositorioRanking` da parte 01: a aplicação define a interface e a infraestrutura implementa (inversão de dependência, o "D" do SOLID).
+- **`ClienteHttpDoServidor`** usa `HttpURLConnection`, que existe no Java do desktop **e no Android**. O `java.net.http.HttpClient`, mais moderno, não existe no Android, e o core precisa servir às duas plataformas. O JSON é montado e lido com `JsonValue`/`JsonReader`, que já vêm no libGDX, sem biblioteca nova.
+- **`ContaOnline`** guarda a sessão (token e nome) **só na memória**. Fechou o jogo, o token some. Sem sessão, o jogo fica em **modo convidado** e funciona igual à parte 02.
+
+**Por que as chamadas rodam em outra thread**
+
+O libGDX desenha a tela em uma única thread, cerca de 60 vezes por segundo (o `render()`). Uma requisição HTTP pode levar segundos e, se rodasse dentro do `render()`, a janela congelaria. Por isso o `JogoMissaoMarte.executarOnline(...)`:
+
+1. entrega a chamada a uma **thread de rede** separada (`ExecutorService` com uma thread);
+2. quando o servidor responde, devolve o resultado com **`Gdx.app.postRunnable`**, que agenda o código para rodar na thread de desenho no começo do próximo quadro (o libGDX só permite mexer nas telas por essa thread);
+3. a tela mostra "Aguarde..." ou "Buscando no servidor..." enquanto isso.
+
+A thread de rede é *daemon* (não impede o jogo de fechar) e é encerrada no `dispose()`.
+
+**Erros:** o cliente traduz o status HTTP em um tipo de falha (`FalhaOnline`) com a mensagem que o próprio servidor mandou ("Nome ou senha incorretos.", "Este nome de jogador já está em uso."...). Servidor desligado vira "Sem conexão com o servidor" e o jogo segue funcionando. Token recusado (expirado ou após logout) encerra a sessão local e pede novo login.
+
+**Endereço do servidor:** fica nas **preferências do libGDX** (arquivo na pasta do usuário, fora do projeto e do Git) e pode ser trocado na tela de conta. Isso será útil no Android: no emulador, o computador é `10.0.2.2`, não `localhost`.
+
+**Testes do cliente:** `ClienteHttpDoServidorTest` sobe um servidor HTTP falso (o `HttpServer` do JDK) e confere o que o jogo envia e como trata cada resposta, sem depender do Spring. `ContaOnlineTest`, `EnderecoDoServidorTest`, `ResultadoOnlineTest` e `CampoDeTextoTest` testam o resto sem rede.
+
+**Decisões minhas (Claude) nesta parte:** enviar ao servidor também as derrotas (o histórico mostra todas as partidas; o ranking só conta vitórias); manter o token só na memória (mais seguro, mas exige login a cada abertura do jogo); preencher o nome do piloto com o nome da conta (dá para trocar); `HttpURLConnection` em vez de `Gdx.net`, para poder testar o cliente sem abrir o jogo.
