@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Só para o APK de DEPURAÇÃO: permite HTTP sem criptografia, porque o servidor de testes
+  roda no computador (http://10.0.2.2:8080 no emulador). O APK de release continua
+  bloqueando HTTP, como o Android exige por padrão: em produção o servidor usaria HTTPS.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>

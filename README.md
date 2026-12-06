@@ -19,6 +19,7 @@ Evolução incremental do jogo *Missão Marte Unifor*: de uma aplicação Java d
 | `parte02/` | Sprint 2 — versão gráfica com libGDX (módulos `core` e `desktop`) |
 | `parte03/servidor/` | Sprint 3 — servidor Spring Boot (cadastro, login, partidas, ranking global) |
 | `parte03/cliente/` | Sprint 3 — jogo gráfico ligado ao servidor (conta online, ranking global, histórico) |
+| `parte04/` | Sprint 4 — o mesmo jogo também no Android (módulos `core`, `desktop` e `android`) |
 
 *(novas pastas serão adicionadas a cada etapa, sem alterar as anteriores)*
 
@@ -60,6 +61,14 @@ cd parte03\servidor
 cd parte03\cliente
 .\gradlew.bat core:test                             # testes
 .\gradlew.bat desktop:run                           # abre o jogo (menu 5 = conta online)
+```
+
+**Parte 04 — Android** (precisa do Android Studio com o SDK; ver `parte04/README.md`):
+
+```powershell
+cd parte04
+.\gradlew.bat android:assembleDebug                 # gera o APK de depuração
+.\gradlew.bat desktop:run                           # o desktop continua funcionando
 ```
 
 Detalhes de cada parte no README da própria pasta.

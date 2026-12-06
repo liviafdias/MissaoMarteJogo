@@ -630,3 +630,74 @@ A thread de rede é *daemon* (não impede o jogo de fechar) e é encerrada no `d
 **Testes do cliente:** `ClienteHttpDoServidorTest` sobe um servidor HTTP falso (o `HttpServer` do JDK) e confere o que o jogo envia e como trata cada resposta, sem depender do Spring. `ContaOnlineTest`, `EnderecoDoServidorTest`, `ResultadoOnlineTest` e `CampoDeTextoTest` testam o resto sem rede.
 
 **Decisões minhas (Claude) nesta parte:** enviar ao servidor também as derrotas (o histórico mostra todas as partidas; o ranking só conta vitórias); manter o token só na memória (mais seguro, mas exige login a cada abertura do jogo); preencher o nome do piloto com o nome da conta (dá para trocar); `HttpURLConnection` em vez de `Gdx.net`, para poder testar o cliente sem abrir o jogo.
+
+## 15. Sprint 4 — Android (MM-10 a MM-12)
+
+O Android fica em `parte04/`, uma cópia da `parte03/cliente` com um terceiro módulo, `android`. A `parte03` continua intacta.
+
+### 15.1 O que mudou na estrutura
+
+```text
+parte04/
+├── core/      o jogo inteiro (igual ao da parte03/cliente)
+├── desktop/   LancadorDesktop: abre uma janela no computador
+└── android/   AndroidLauncher: abre o jogo no celular
+```
+
+É exatamente o que a seção 13.4 previa: o módulo `android` tem **uma classe Java**, `AndroidLauncher`, que configura a tela do celular e entrega o mesmo `JogoMissaoMarte` ao libGDX. Nenhuma regra, tela ou chamada ao servidor foi copiada para o Android. A única mudança no `core` foi um construtor novo, `JogoMissaoMarte(String servidorPadrao)`, para cada lançador indicar o servidor padrão da sua plataforma.
+
+### 15.2 Decisões da configuração Android
+
+| Decisão | Por quê | Origem |
+|---|---|---|
+| Módulo Android com APK de depuração | Exigido pela fase 6 | Guião (MM-10) |
+| Plugin Android (AGP) **9.3.3** | É a versão que o gerador oficial do libGDX (gdx-liftoff) usa e testa; exige Gradle 9.5+, e o projeto já usa 9.8 | Decisão minha (Claude) |
+| `compileSdk`/`targetSdk` **36** | Exigido pelas bibliotecas AndroidX que o backend Android do libGDX usa | Decisão minha |
+| `minSdk` **26** (Android 8.0) | O core usa `java.time` (relógio, datas) e `java.nio.file` (ranking em arquivo), que existem no Android a partir do 8.0 | Decisão minha |
+| Bibliotecas nativas extraídas para `android/libs/` | O libGDX distribui os `.so` de cada processador dentro de `.jar`; a tarefa `copiarNativosAndroid` os extrai antes do empacotamento (mesma técnica do gerador oficial) | Decisão minha |
+| Módulo `android` só entra se houver Android SDK | Quem não tem o SDK continua compilando e rodando o desktop. É um critério de aceite da MM-10 | Decisão minha, para atender o Guião |
+| Servidor padrão `http://10.0.2.2:8080` no Android | No emulador, `localhost` é o próprio celular virtual; `10.0.2.2` é o computador | Decisão minha |
+| HTTP liberado **só no APK de depuração** | O Android bloqueia HTTP sem criptografia. Liberar só na depuração permite testar com o servidor local sem enfraquecer o APK de release | Decisão minha |
+| Rotação livre (`fullUser`) e `configChanges` | Girar o aparelho não recria a Activity; o libGDX só chama `resize()` e o `FitViewport` reajusta a imagem | Decisão minha; a adaptação completa ao toque é a MM-11 |
+
+### 15.3 Ciclo de vida no Android
+
+Os mesmos métodos da seção 13.2 são chamados, agora pelo Android:
+
+| Acontecimento no celular | Chamada no jogo |
+|---|---|
+| Abrir o app | `create()` → `resize(...)` → `render()` repetido |
+| Girar a tela | `resize(...)` (a Activity não é recriada) |
+| Apertar o botão Início ou trocar de app | `pause()` |
+| Voltar ao app | `resume()` |
+| Sair pelo jogo (opção Sair) | `pause()` → `dispose()` |
+| O sistema encerra o app à força (pouca memória, deslizar na lista de recentes) | `pause()` já aconteceu; `dispose()` pode **não** ser chamado. Por isso o ranking local é gravado na hora em que muda, não ao fechar |
+
+A etiqueta `CicloDeVida` aparece no **Logcat** do Android Studio, como aparecia no terminal do desktop.
+
+### 15.4 Controles por toque, rotação e pausa (MM-11)
+
+**Como o toque entra sem levar regras para a interface.** Cada tela monta seus botões em um `BotoesDeToque`, uma classe simples que só guarda retângulos e responde "qual botão está neste ponto?". O que o botão faz é traduzido para a **mesma ação do teclado**:
+
+| Tela | Botão | Vira |
+|---|---|---|
+| Partida | Cima, Baixo, Esq, Dir, Pegar | O `Comando` correspondente (o id do botão é o próprio nome do Comando, ex.: `MOVER_CIMA`). A `Partida` executa como se fosse a tecla |
+| Nova missão | Voltar, -, +, Fácil, Médio, Difícil, Avançar | O código da tecla equivalente (ESC, setas, F/M/D, ENTER), tratado pelo mesmo `tratarTecla` |
+| Menu | Opções 1 a 7 | O mesmo método `escolher(n)` chamado pelas teclas 1 a 7 |
+
+Assim existe **um só caminho de lógica** por tela. Os botões também funcionam com o clique do mouse no computador, porque o libGDX trata o clique como um toque.
+
+**Do toque na tela ao botão:** o Android informa o toque em pixels da tela real. `TelaBase.botaoTocado()` usa `viewport.unproject(...)` para converter esse ponto nas coordenadas virtuais 960 × 720, já descontando as faixas do `FitViewport`. Por isso o mesmo botão funciona em qualquer tamanho de tela, em retrato ou paisagem.
+
+**Alvos sem ambiguidade:** `BotoesDeToque.adicionar` **recusa** dois botões que se sobreponham, então um layout ambíguo falha imediatamente em vez de confundir o jogador. Os botões da partida têm 80 × 80 unidades virtuais com espaço entre eles. "Sair" fica em vermelho e só abandona no **segundo toque**, dentro de 2,5 segundos. O teclado continua abandonando direto com ESC/Q, como antes.
+
+**Desktop preservado:** a cruz de botões da partida só aparece em aparelhos com tela de toque (`Input.Peripheral.MultitouchScreen`). No computador, o painel da partida continua igual ao da parte 03, com legenda e lista de teclas.
+
+**Rotação:** a Activity não é recriada ao girar (`configChanges` no manifesto). O libGDX chama `resize()` e o `FitViewport` recalcula a área. Como o jogo foi desenhado em 4:3, em retrato sobram faixas em cima e embaixo e os botões ficam menores. Por isso a paisagem é a orientação recomendada (ver limitações na MM-12).
+
+**Pausa e retomada:**
+
+- `Partida.pausar()` e `retomar()`, na camada de **aplicação**, descontam do tempo de jogo o período em segundo plano. São testadas com o relógio controlado pelo teste (`PausaDaPartidaTest`), sem relógio real.
+- `TelaPartida.pause()` (chamado pelo libGDX quando o app sai da tela) pausa a partida. Ao voltar, a tela mostra **PAUSADO** até um toque ou tecla, para o jogador não ser surpreendido com a partida andando.
+- Um comando recebido durante a pausa retoma a partida antes de ser executado. Pontos e regras não mudam com a pausa.
+- No computador, minimizar a janela também pausa (o libGDX chama `pause()` ao minimizar).

@@ -1,0 +1,9 @@
+// Configurações comuns aos módulos Java (core e desktop).
+// O módulo android fica de fora: o plugin Android configura a compilação dele.
+configure(subprojects.findAll { it.name != 'android' }) {
+    // Compila para Java 17 (exigência do Guião), mesmo com um JDK mais novo instalado
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 17
+        options.encoding = 'UTF-8'
+    }
+}

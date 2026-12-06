@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tela cheia, sem barra de título, com o mesmo fundo escuro do jogo -->
+    <style name="TemaDoJogo" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/fundo</item>
+    </style>
+    <color name="fundo">#FF0F0819</color>
+</resources>

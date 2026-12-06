@@ -1,0 +1,82 @@
+// Módulo ANDROID: abre o jogo do core no celular (mesmo papel do módulo desktop)
+plugins {
+    // Plugin Android 9.3.3: a versão usada pelo gerador oficial do libGDX (gdx-liftoff)
+    id 'com.android.application' version '9.3.3'
+}
+
+android {
+    namespace = 'missao.android'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.liviafdias.missaomarte'
+        minSdk = 26        // Android 8.0: tem java.time e java.nio.file, usados pelo core
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+        // Permite usar APIs novas do Java (List.of, java.time...) com segurança em versões antigas do Android
+        coreLibraryDesugaringEnabled = true
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.setSrcDirs(['src/main/java'])
+            res.setSrcDirs(['res'])
+            // As mesmas imagens, sons e fontes do desktop (pasta assets/ na raiz)
+            assets.setSrcDirs(['../assets'])
+            // Bibliotecas nativas extraídas pela tarefa copiarNativosAndroid (abaixo)
+            jniLibs.setSrcDirs(['libs'])
+        }
+        // Só a versão de depuração aceita HTTP sem criptografia (servidor local de testes)
+        debug {
+            manifest.srcFile 'debug/AndroidManifest.xml'
+        }
+    }
+}
+
+// As bibliotecas nativas (.so) do libGDX vêm dentro de arquivos .jar, uma por arquitetura de processador
+configurations { nativos }
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:$desugarVersion"
+
+    nativos "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
+    nativos "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
+    nativos "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86"
+    nativos "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
+    nativos "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-armeabi-v7a"
+    nativos "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-arm64-v8a"
+    nativos "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-x86"
+    nativos "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-x86_64"
+}
+
+// Extrai os .so de cada .jar para libs/<arquitetura>/, de onde o APK os empacota.
+// (Mesma técnica do gerador oficial do libGDX.) A pasta libs/ é gerada: fica fora do Git.
+def arquiteturas = ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
+tasks.register('copiarNativosAndroid') {
+    doFirst {
+        arquiteturas.each { file("libs/$it").mkdirs() }
+        configurations.nativos.copy().files.each { jar ->
+            def arquitetura = arquiteturas.find { jar.name.endsWith("natives-${it}.jar") }
+            if (arquitetura != null) {
+                copy {
+                    from zipTree(jar)
+                    into file("libs/$arquitetura")
+                    include '*.so'
+                }
+            }
+        }
+    }
+}
+
+tasks.matching { it.name.contains('merge') && it.name.contains('JniLibFolders') }.configureEach {
+    dependsOn 'copiarNativosAndroid'
+}

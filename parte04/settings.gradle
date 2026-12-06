@@ -1,0 +1,36 @@
+// Repositórios dos plugins do Gradle (o plugin Android fica no repositório google())
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'missao-marte-android'
+
+// Os módulos do projeto: cada um é uma pasta com o próprio build.gradle
+include 'core', 'desktop'
+
+// O módulo Android só entra se o Android SDK estiver instalado.
+// Assim, quem não tem o SDK continua compilando e rodando o desktop normalmente.
+def arquivoLocal = file('local.properties')
+def sdkNoArquivo = false
+if (arquivoLocal.exists()) {
+    def propriedades = new Properties()
+    arquivoLocal.withInputStream { propriedades.load(it) }
+    sdkNoArquivo = propriedades.getProperty('sdk.dir') != null
+}
+if (sdkNoArquivo || System.getenv('ANDROID_HOME') || System.getenv('ANDROID_SDK_ROOT')) {
+    include 'android'
+} else {
+    println 'Android SDK nao encontrado: modulo android ignorado (desktop e core continuam funcionando).'
+}
+
+// Todos os módulos baixam as bibliotecas dos mesmos lugares
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}

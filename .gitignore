@@ -16,6 +16,15 @@ bin/
 
 # Android / local
 local.properties
+# Bibliotecas nativas extraídas no build do Android (geradas pela tarefa copiarNativosAndroid)
+parte04/android/libs/
+# APKs e chaves de assinatura nunca vão para o Git
+*.apk
+*.aab
+*.jks
+*.keystore
+.kotlin/
+.cxx/
 
 # Ranking gerado ao jogar
 ranking.json
