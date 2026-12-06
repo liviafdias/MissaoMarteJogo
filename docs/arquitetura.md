@@ -701,3 +701,146 @@ Assim existe **um só caminho de lógica** por tela. Os botões também funciona
 - `TelaPartida.pause()` (chamado pelo libGDX quando o app sai da tela) pausa a partida. Ao voltar, a tela mostra **PAUSADO** até um toque ou tecla, para o jogador não ser surpreendido com a partida andando.
 - Um comando recebido durante a pausa retoma a partida antes de ser executado. Pontos e regras não mudam com a pausa.
 - No computador, minimizar a janela também pausa (o libGDX chama `pause()` ao minimizar).
+
+## 16. Fase 7 — Melhoria: "Graduação em Marte" (fase_07.1, MM-13)
+
+> Planejamento escrito **antes** da implementação, como pede a MM-13. A implementação é a fase_07.2 (MM-14).
+> **Origem das ideias:** o desembarque e os modos com tempo foram propostos pela Lívia, junto com o tema universitário (semestres, disciplinas, Formatura), as fases 7.3 a 7.7 e as regras de progressão (6 disciplinas por semestre, capacidade diminuindo, travessia de borda grátis). A tabela de números, a separação entre pontos e combustível e a estrutura das classes são propostas minhas (Claude), aprovadas por ela.
+
+### 16.1 A melhoria
+
+O jogo passa a ser uma **campanha de 8 semestres**, com dificuldade crescente (estilo Tetris), em dois modos:
+
+| Modo | Regra |
+|---|---|
+| **Clássico** | Os 8 semestres em sequência. Perde quem zera os pontos ou estoura as faltas |
+| **Contra o tempo** | Os mesmos semestres, com um **combustível medido em segundos**: o objetivo do semestre precisa ser concluído antes de acabar |
+
+**Regras comuns:**
+
+- Cada semestre tem **6 disciplinas** (Algoritmos, Cálculo, Física, Lógica, Programação e Banco de Dados), mostradas como **livros com o valor desenhado por cima**.
+- A nave tem **capacidade limitada**: leva poucos livros por vez e precisa voltar ao **Campus** (a base, em 0,0). Ao chegar lá, **desembarca** automaticamente, e o valor dos livros entra nos pontos nesse momento.
+- O mapa é fixo, de −5 a 5. **Atravessar a borda** leva a nave ao lado oposto, **sem custar ponto**: o passo conta como movimento na estatística, mas é grátis.
+- Cada semestre começa com **40 créditos** (pontos) e **3 faltas** (vidas). Cada movimento custa 1 ponto, e cada colisão é uma falta. O que sobra de pontos no fim do semestre soma ao **total da campanha**.
+- **Antes de cada semestre**, uma tela anuncia o objetivo: disciplinas, valor dos livros, capacidade, inimigos, faltas e, no Contra o tempo, *"Há X segundos de combustível"*.
+- Concluir o 8º semestre é a **Formatura**. Ao terminar (Formatura ou derrota), o **total** vai para o ranking local e para o servidor.
+
+**Progressão** (é um dado, uma tabela, e pode ser ajustada sem mudar as regras):
+
+| Semestre | Valor de cada livro | Capacidade | Inimigos | Combustível |
+|---|---|---|---|---|
+| 1º | 10 | 4 | 0 | 85 s |
+| 2º | 10 | 4 | 1 | 75 s |
+| 3º | 15 | 3 | 1 | 70 s |
+| 4º | 15 | 3 | 2 | 65 s |
+| 5º | 20 | 2 | 2 | 65 s |
+| 6º | 20 | 2 | 3 | 60 s |
+| 7º | 25 | 2 | 3 | 55 s |
+| 8º | 25 | 2 | 4 | 50 s |
+
+**Por que cabe no prazo:** reaproveita a `Partida`, a `Missao` e o `GeradorDeMissao`. As novidades são poucas classes de domínio e de aplicação, duas telas novas e ajustes no painel. **Comportamento observável:** a tela do semestre, a mochila "1/2", o desembarque no Campus, a nave atravessando a borda, a contagem do combustível e a tela de Formatura.
+
+**Viabilidade dos níveis:** foi verificada por simulação, com 3.000 semestres aleatórios por capacidade e rota eficiente. A mediana fica entre 37 e 45 movimentos, e o pior caso é 61. O combustível dá pelo menos **1,5×** o tempo de um jogador "comum" (2 movimentos por segundo, com 30% de desvios). Os 40 créditos cobrem a viagem mais longa antes do primeiro desembarque.
+
+### 16.2 Camadas e classes afetadas
+
+| Camada | Classe | Mudança |
+|---|---|---|
+| Domínio | `Semestre` (nova) | Dados de um nível: número, valor do livro, capacidade, inimigos, combustível, créditos, faltas, pendências |
+| Domínio | `GradeDoCurso` (nova) | A tabela dos 8 semestres |
+| Domínio | `Disciplina` (nova, filha de `Passageiro`) | Nome e valor do livro |
+| Domínio | `Mapa` | Opção **toroidal**: a casa vizinha da borda é a do lado oposto. Os mapas antigos continuam com borda |
+| Domínio | `Nave.mover` | Informa se o passo **atravessou** a borda |
+| Domínio | `Missao` | `desembarcarNaBase()`, contador de **entregues** e vitória = todas as disciplinas entregues e a nave no Campus |
+| Aplicação | `Partida` | Créditos iniciais vindos do semestre; travessia grátis; desembarque ao chegar no Campus; **combustível opcional** com o relógio injetado; novo estado `DERROTA_SEM_COMBUSTIVEL` |
+| Aplicação | `Evento` | Novos eventos `DESEMBARCOU`, `ATRAVESSOU_BORDA` e `SEM_COMBUSTIVEL` |
+| Aplicação | `Graduacao` (nova) | A campanha: modo, semestre atual, total acumulado; decide entre próximo semestre, Formatura e fim |
+| Aplicação | `ModoDeJogo` (novo) | `CLASSICO`, `CONTRA_O_TEMPO` |
+| Aplicação | `GeradorDeMissao` | `gerar(Semestre)`: mapa toroidal, livros e pendências. Só aceita o sorteio se todos os livros forem alcançáveis e a rota (com capacidade e travessia) couber nos créditos e no combustível |
+| Aplicação | `ResultadoOnline` / `EntradaRanking` | Total da campanha, com a dificuldade equivalente ao semestre alcançado (1º–3º Fácil, 4º–6º Médio, 7º–8º Difícil) |
+| Telas | `TelaConfiguracao` | Nome do piloto + escolha do modo (sai a escolha de mapa e dificuldade) |
+| Telas | `TelaObjetivoDoSemestre` (nova) | O anúncio antes de cada semestre |
+| Telas | `TelaPartida` | Painel: semestre, mochila x/y, entregues x/6, combustível; livro com o valor; "teleporte" visual na travessia |
+| Telas | `TelaFimDeJogo` | Semestre concluído, Formatura ou derrota com o motivo (faltas, créditos, combustível) |
+| Telas | `MensagensDoTurno`, `SonsDoTurno` | Textos e sons dos eventos novos |
+| Infra / servidor | — | **Sem mudança**: o formato do ranking em arquivo e a API do servidor continuam os mesmos |
+
+### 16.3 Pontos de extensão usados
+
+1. **Eventos do turno** (`Evento` + `ResultadoTurno`): o desembarque, a travessia e o combustível viram eventos novos. As telas só reagem com texto, som e efeito; nenhuma regra vai para a interface.
+2. **Relógio injetado** (`Clock`): o combustível usa o mesmo relógio da partida. Testes com `RelogioAjustavel` controlam o tempo sem relógio real, e a pausa da #11 já desconta o tempo parado.
+3. **Verificação de viabilidade do `GeradorDeMissao`**: já existia para os pontos e só ganha capacidade, travessia e tempo.
+4. **Polimorfismo de `ElementoEspacial` / `Passageiro`**: a `Disciplina` informa o próprio símbolo, descrição e valor. Mapa, painel e legenda a desenham sem `if` por tipo.
+5. **Dados no lugar de condições**: a progressão é uma tabela (`GradeDoCurso`), como a `Dificuldade` já era. Ajustar o equilíbrio do jogo não muda o código das regras.
+6. **Portas de ranking e servidor** (`RepositorioRanking`, `ServicoOnline`): recebem o resultado como antes, sem mudança de contrato.
+
+### 16.4 Critérios de aceite
+
+1. É possível escolher **Clássico** ou **Contra o tempo**. Mapa e dificuldade vêm do semestre.
+2. Antes de cada semestre aparece a tela de objetivo com capacidade, valor do livro, inimigos, faltas e, no Contra o tempo, *"Há X segundos de combustível"*.
+3. A nave não embarca além da capacidade. Ao chegar no Campus com livros, todos desembarcam e o valor entra nos pontos.
+4. O semestre termina com vitória quando as 6 disciplinas foram entregues e a nave está no Campus.
+5. Atravessar a borda leva ao lado oposto, não custa ponto e conta como movimento.
+6. No Contra o tempo, o combustível chegar a zero encerra a campanha com o motivo "Combustível esgotado". Com o jogo pausado, o combustível não é gasto.
+7. Os pontos se acumulam entre os semestres. Ao fim (Formatura ou derrota), o total vai para o ranking local e, com a conta conectada, para o servidor.
+8. Todo semestre gerado é possível: livros alcançáveis e rota estimada dentro dos créditos e do combustível.
+9. Os testes anteriores das regras continuam passando, ou cada mudança está justificada (16.6).
+10. O jogo continua funcionando no desktop e no Android.
+
+### 16.5 Casos de teste (definidos antes do código)
+
+Todos sem janela gráfica, sem rede e sem relógio real (o tempo vem de `RelogioAjustavel`).
+
+| # | Caso | Tipo |
+|---|---|---|
+| CT-01 | Mapa toroidal: sair pela direita entra pela esquerda (e nas outras 3 bordas) | normal |
+| CT-02 | Mapa com borda (antigo) continua bloqueando a saída | regressão |
+| CT-03 | Travessia: o passo não gasta ponto, mas conta movimento e gera `ATRAVESSOU_BORDA` | normal / limite |
+| CT-04 | Embarcar com a nave cheia é recusado (`NAVE_CHEIA`) | limite |
+| CT-05 | Chegar no Campus com 2 livros desembarca os 2, soma o valor e esvazia a nave (`DESEMBARCOU`) | normal |
+| CT-06 | Chegar no Campus sem livros não gera desembarque nem pontos | não deve ocorrer |
+| CT-07 | Passar sobre o Campus durante o caminho também desembarca (e só os livros a bordo) | limite |
+| CT-08 | Vitória só com as 6 entregues; 5 entregues e 1 a bordo fora do Campus não é vitória | limite |
+| CT-09 | Combustível: com o relógio avançado além do limite, a partida termina em `DERROTA_SEM_COMBUSTIVEL` | normal |
+| CT-10 | Combustível: o tempo pausado não é gasto; restante exato (ex.: 65 s − 20 s = 45 s) | limite |
+| CT-11 | Modo Clássico não tem combustível (nunca termina por tempo) | não deve ocorrer |
+| CT-12 | `Graduacao`: vencer o semestre soma os pontos ao total e avança; vencer o 8º é a Formatura | normal / limite |
+| CT-13 | `Graduacao`: perder em qualquer semestre encerra com o total acumulado até ali | normal |
+| CT-14 | `GradeDoCurso`: 8 semestres, 6 disciplinas cada, capacidade nunca aumenta, inimigos nunca diminuem | dados |
+| CT-15 | `GeradorDeMissao.gerar(semestre)`: em 500 sorteios, todos com 6 livros alcançáveis, sem sobreposição, Campus livre e rota dentro dos créditos e do combustível | viabilidade |
+| CT-16 | Dificuldade equivalente para o ranking e o servidor: 1º–3º Fácil, 4º–6º Médio, 7º–8º Difícil | normal |
+| CT-17 | Mensagens e sons dos eventos novos (`MensagensDoTurno`, `SonsDoTurno`) | normal |
+| CT-18 | Todos os testes anteriores (100) continuam passando, salvo os listados em 16.6 | regressão |
+
+### 16.6 Análise de impacto
+
+**Modo clássico e alterações intencionais.** O jogo deixa de oferecer a partida avulsa com mapa e dificuldade escolhidos: as duas opções viram semestres. É uma **alteração intencional**, pedida pela Lívia, que o Guião permite quando documentada. As regras básicas (mover, colidir, embarcar, pontos, faltas, inimigos) continuam as mesmas e testadas. Mudanças de comportamento previstas:
+
+| Antes | Depois | Testes afetados |
+|---|---|---|
+| Os pontos do passageiro entram no **embarque** | Entram no **desembarque**, no Campus | Os testes que verificam pontos logo após embarcar passam a verificar no desembarque. O total final de uma vitória continua o mesmo |
+| Vitória = todos a bordo e a nave na base | Todos **entregues** e a nave no Campus. Como o desembarque é automático ao chegar, quem chega com todos a bordo vence igual | Os testes de vitória continuam válidos |
+| Borda bloqueia | Nos semestres, o mapa é toroidal | Os testes da borda continuam com o `Mapa` antigo, que segue existindo |
+
+**Arquitetura.** O domínio continua sem libGDX e sem rede. As regras novas ficam no domínio e na aplicação (`Missao`, `Partida`, `Graduacao`, `GeradorDeMissao`), e as telas só mostram. O servidor e o formato do ranking não mudam.
+
+**Riscos e como reduzir:**
+
+| Risco | Redução |
+|---|---|
+| Prazo (entrega em 07/12, 18h) | A 7.2 é a única obrigatória. As fases 7.3 a 7.7 são cortáveis, da última para a primeira. Um commit por fase |
+| Níveis desequilibrados | A tabela é um dado, fácil de ajustar. A viabilidade é conferida pelo gerador (CT-15) e foi simulada |
+| Quebrar o Android já validado | Rodada rápida no emulador antes do commit final |
+| Ranking e servidor só conhecem 3 dificuldades | Dificuldade equivalente ao semestre (CT-16), sem mudar contratos |
+
+### 16.7 Fases da melhoria
+
+| Fase | Conteúdo | Issue |
+|---|---|---|
+| fase_07.1 | Este planejamento | MM-13 |
+| fase_07.2 | Núcleo: modos, semestres, desembarque, travessia, tela de objetivo, combustível, pontos acumulados, Formatura, textos do tema, livro com valor; testes CT-01 a CT-18 | MM-14 |
+| fase_07.3 | Direcional de toque: segurar para andar, parando ao bater ou embarcar; segurar a tecla no PC faz o mesmo | nova |
+| fase_07.4 | Menu: História, Controles e Opções (sons, vibração, música) | nova |
+| fase_07.5 | Foguinho animado e nave "batida" a cada falta | nova |
+| fase_07.6 | Época de avaliação (inimigos perseguidores) e Semana de provas (chuva de meteoros) | nova |
+| fase_07.7 | Visual inspirado em arcade (linhas néon) e imagens do tema | nova |
