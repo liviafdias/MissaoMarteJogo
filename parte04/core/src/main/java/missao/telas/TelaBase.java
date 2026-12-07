@@ -4,18 +4,21 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
-import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 
 /**
- * Base das telas: todas desenham em uma área virtual de 960 x 720, que o
- * FitViewport ajusta ao tamanho real da janela (ou da tela do celular)
- * mantendo a proporção.
+ * Base das telas: todas desenham em uma área virtual de 960 x 720. O
+ * ExtendViewport garante essa área inteira na tela e, quando a tela é mais
+ * larga (celulares em paisagem, ~20:9) ou mais alta (retrato), estende a área
+ * visível em vez de deixar faixas pretas. A câmera fica no centro da área do
+ * jogo, então o conteúdo continua centralizado e o fundo cobre as sobras.
  *
  * Na Sprint 4 (Android), a base também oferece botões de toque: cada tela
  * monta os seus em {@link #botoes}, desenha com {@link #desenharBotoes} e
@@ -29,7 +32,7 @@ public abstract class TelaBase extends ScreenAdapter {
 
     protected final JogoMissaoMarte jogo;
     protected final Recursos recursos;
-    protected final Viewport viewport = new FitViewport(LARGURA, ALTURA);
+    protected final Viewport viewport = new ExtendViewport(LARGURA, ALTURA);
     protected final BotoesDeToque botoes = new BotoesDeToque();
     private final Vector2 pontoTocado = new Vector2();
 
@@ -47,14 +50,51 @@ public abstract class TelaBase extends ScreenAdapter {
         batch.setProjectionMatrix(viewport.getCamera().combined);
         // Fundo em pixel art (céu e horizonte de Marte), igual em todas as telas
         batch.begin();
-        batch.draw(recursos.getIcone("fundo"), 0, 0, LARGURA, ALTURA);
+        desenharFundo(batch);
         batch.end();
         desenhar(batch, delta);
     }
 
     @Override
     public void resize(int largura, int altura) {
-        viewport.update(largura, altura, true);
+        viewport.update(largura, altura, false);
+        // Câmera no centro da área do jogo: a sobra (dos lados ou em cima e embaixo) fica igual dos dois lados
+        viewport.getCamera().position.set(LARGURA / 2, ALTURA / 2, 0);
+        viewport.getCamera().update();
+    }
+
+    /** Borda esquerda da área visível (negativa quando a tela é mais larga que 4:3). */
+    protected float esquerdaVisivel() {
+        return LARGURA / 2 - viewport.getWorldWidth() / 2;
+    }
+
+    /** Borda de baixo da área visível (negativa quando a tela é mais alta que 4:3). */
+    protected float baseVisivel() {
+        return ALTURA / 2 - viewport.getWorldHeight() / 2;
+    }
+
+    protected float larguraVisivel() {
+        return viewport.getWorldWidth();
+    }
+
+    protected float alturaVisivel() {
+        return viewport.getWorldHeight();
+    }
+
+    /**
+     * Fundo em pixel art (céu e horizonte de Marte). A imagem é mais larga que
+     * 4:3, então cobre telas largas sem distorcer o planeta. Em retrato, a
+     * sobra de baixo vira chão de Marte e a de cima, céu (a cor da limpeza).
+     */
+    private void desenharFundo(SpriteBatch batch) {
+        Texture fundo = recursos.getIcone("fundo");
+        float largura = ALTURA * fundo.getWidth() / fundo.getHeight();
+        batch.draw(fundo, LARGURA / 2 - largura / 2, 0, largura, ALTURA);
+        if (baseVisivel() < 0) {
+            batch.setColor(160 / 255f, 72 / 255f, 44 / 255f, 1f);
+            batch.draw(recursos.getPixel(), esquerdaVisivel(), baseVisivel(), larguraVisivel(), -baseVisivel());
+            batch.setColor(Color.WHITE);
+        }
     }
 
     /**
@@ -86,7 +126,7 @@ public abstract class TelaBase extends ScreenAdapter {
     /**
      * Id do botão tocado neste quadro, ou null. O ponto do toque vem em pixels
      * da tela real; o viewport converte para as coordenadas virtuais 960 x 720,
-     * levando em conta as faixas pretas do FitViewport (retrato ou paisagem).
+     * levando em conta a área estendida do ExtendViewport (retrato ou paisagem).
      */
     protected String botaoTocado() {
         return tocadoEm(botoes);

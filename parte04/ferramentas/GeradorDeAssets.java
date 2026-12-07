@@ -904,11 +904,12 @@ public class GeradorDeAssets {
     }
 
     /**
-     * Fundo das telas (240 x 180, ampliado 4 vezes): céu com estrelas e o
-     * horizonte de Marte com crateras. Sorteio com semente fixa: sempre igual.
+     * Fundo das telas (420 x 180, ampliado 4 vezes): céu com estrelas e o
+     * horizonte de Marte com crateras. Mais largo que 4:3 para cobrir celulares
+     * em paisagem (até ~21:9) sem distorcer. Sorteio com semente fixa: sempre igual.
      */
     private static BufferedImage fundo() {
-        int largura = 240;
+        int largura = 420;
         int altura = 180;
         BufferedImage img = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB);
         Random sorteio = new Random(2026);
@@ -920,7 +921,7 @@ public class GeradorDeAssets {
             }
         }
         Color[] estrelas = { new Color(250, 248, 240), new Color(190, 235, 255), new Color(255, 220, 60) };
-        for (int i = 0; i < 90; i++) {
+        for (int i = 0; i < 160; i++) {
             int x = sorteio.nextInt(largura);
             int y = sorteio.nextInt(altura - 40);
             Color cor = estrelas[sorteio.nextInt(estrelas.length)];
@@ -947,7 +948,7 @@ public class GeradorDeAssets {
                 }
             }
         }
-        for (int i = 0; i < 14; i++) { // crateras
+        for (int i = 0; i < 18; i++) { // crateras
             int x = 10 + sorteio.nextInt(largura - 20);
             int y = altura - 2 - sorteio.nextInt(26);
             if (Math.hypot(x - cx, y - cy) < raio - 6) {

@@ -705,6 +705,8 @@ Assim existe **um só caminho de lógica** por tela. Os botões também funciona
 
 ## 16. Fase 7 — Melhoria: "Graduação em Marte" (fase_07.1, MM-13)
 
+> **Versão final (fases 07.7 e 07.8):** o curso passou de 8 para **4 semestres**, os inimigos viraram **vilões universitários** (Procrastinação, Prazo de entrega, Semana de provas), entraram o **café** e a **coleta automática**, e o visual passou a ser **pixel art**. As seções 16.1 a 16.12 ficam como **histórico** de como a melhoria foi planejada e construída; o estado final está nas seções **16.13 a 16.15**.
+>
 > Planejamento escrito **antes** da implementação, como pede a MM-13. A implementação é a fase_07.2 (MM-14).
 > **Origem das ideias:** o desembarque e os modos com tempo foram propostos pela Lívia, junto com o tema universitário (semestres, disciplinas, Formatura), as fases 7.3 a 7.7 e as regras de progressão (6 disciplinas por semestre, capacidade diminuindo, travessia de borda grátis). A tabela de números, a separação entre pontos e combustível e a estrutura das classes foram definidas durante o planejamento técnico da fase.
 
@@ -1010,6 +1012,72 @@ Assim, a `Missao` não precisa saber que tipo de inimigo está movendo: cada ini
 - `GradeDoCursoTest` e `GeradorDeSemestreTest`: as colunas novas nunca diminuem, as canetas aparecem a partir do 4º e os meteoros a partir do 6º, e o gerador respeita a tabela.
 - `MensagensDaGraduacaoTest`: a mensagem própria da Semana de provas.
 
+
+### 16.13 Versão final das regras: 4 semestres, vilões e café (fase_07.7)
+
+**Pedido da Lívia:** só 4 semestres, para a demonstração não ficar longa; manter as disciplinas como passageiros, os dois modos (Clássico e Contra o tempo) e o espaço da nave diminuindo como no Tetris; dar aos inimigos um significado no contexto universitário; acrescentar o café; mapa de 11 × 11 em todos os semestres; livros e café coletados só de passar por cima.
+
+**Os vilões** (os nomes e o significado de cada um foram propostos durante o planejamento e aprovados pela Lívia):
+
+| No jogo | Classe | Símbolo e imagem | Como age | Por que combina |
+|---|---|---|---|---|
+| Obstáculo parado | `Pendencia extends Asteroide` | `F`, pilha de formulários carimbados | Não se mexe; bater é uma falta | A burocracia não anda, mas atrapalha |
+| Vagueia ao acaso | `Procrastinacao extends Inimigo` (antes `ProvaSurpresa`) | `Z`, nuvem sonolenta | Anda 1 casa por turno numa direção sorteada | Aparece no caminho quando você menos espera |
+| Persegue a nave | `PrazoDeEntrega extends Procrastinacao` (antes `Perseguidor`) | `R`, despertador bravo | 1 casa a cada 3 turnos pelo caminho mais curto; recua depois de pegar a nave | É lento, mas nunca desiste; recuar é o prazo prorrogado |
+| Casas atingidas no turno seguinte | Semana de provas (`Missao`) | disco vermelho com "!" | Igual à seção 16.12 | Você sabe onde vai cair e pode se preparar |
+| Item bom | `Cafe extends ElementoEspacial` | `C`, xícara | Passar por cima devolve 1 falta (sem passar de 3); o café some | — |
+
+**Tabela de progressão final** (`GradeDoCurso`):
+
+| Semestre | Livro vale | Nave leva | Vilões | Café | Combustível (Contra o tempo) |
+|---|---|---|---|---|---|
+| 1º — Calouro | 10 | 4 | só pendências | — | 85 s |
+| 2º | 15 | 3 | Procrastinação (1) | 1 | 75 s |
+| 3º | 20 | 2 | Procrastinação (1) e Prazo de entrega (1) | 1 | 65 s |
+| 4º — Formando | 25 | 2 | Procrastinação (2), Prazo (1) e Semana de provas (1 casa por turno) | 1 | 55 s |
+
+A capacidade não desce para 1 no último semestre: seriam 6 idas e voltas, e os 40 créditos acabariam. Dificuldade equivalente para o ranking e o servidor: 1º Fácil, 2º e 3º Médio, 4º Difícil.
+
+**O que mudou no código**
+
+| Onde | Mudança |
+|---|---|
+| `Partida` | **Coleta automática**, ligada pela `Graduacao` (`ativarColetaAutomatica()`): ao passar por cima, a nave pega o café e o livro (se couber; senão, evento `NAVE_CHEIA`). Nos modos antigos continua desligada, então os testes antigos não mudaram. A colisão informa **qual vilão** foi (`BATEU_NA_PENDENCIA`, `PEGA_PELA_PROCRASTINACAO`, `ALCANCADA_PELO_PRAZO`) |
+| `Missao` | Lista de cafés (`tomarCafeNaPosicao`) e `elementoQueColidiu()`. O café conta como casa ocupada: inimigos não entram e a Semana de provas não cai nele |
+| `Nave` | `vidasMaximas` e `recuperarVida()` (o café não passa do máximo) |
+| `Semestre` | Coluna nova `cafes` |
+| `MensagensDoTurno` | Mensagem própria para cada vilão e para o café (a tela final usa a última para explicar a derrota) |
+| Símbolos | Cada vilão ganhou um símbolo próprio. **Erro corrigido:** o perseguidor usava `E`, o mesmo símbolo do Engenheiro, e por isso trocava a imagem dele nos modos antigos |
+
+**Simulação** (400 partidas por semestre; robô "realista", que desvia dos "!" e da casa do inimigo): **100%, 99%, 95% e 91%** de vitórias do 1º ao 4º semestre. Nenhum semestre é impossível, e o 4º continua exigindo atenção.
+
+**Testes novos:** `ColetaECafeTest` (coleta automática, nave cheia, modos antigos sem coleta, café até o máximo, vilão de cada colisão), `CafeTest` (café protegido de inimigos e meteoros, recuperar falta, símbolos); `GradeDoCursoTest`, `GeradorDeSemestreTest`, `GraduacaoTest` e `MensagensDaGraduacaoTest` atualizados para 4 semestres. Os testes do perseguidor e da prova surpresa viraram `PrazoDeEntregaTest` e `ProcrastinacaoTest`. **Total: 162 testes.**
+
+### 16.14 Pixel art e telas (fase_07.8)
+
+**Pedido da Lívia:** testar um estilo pixel art; menu e tela entre semestres mais intuitivos, usando os ícones de cada objeto para explicar a jogabilidade; menu com menos caixas; HUD menos poluído; um jeito de sair da partida pelo próprio HUD.
+
+| O que | Como ficou |
+|---|---|
+| **Imagens** | Todas as da Graduação são **pixel art de 16 × 16**, ampliadas **sem suavização** (`TextureFilter.Nearest`), para os pixels continuarem nítidos. Cada imagem é uma grade de letras no `GeradorDeAssets` (cada letra é uma cor), então continuam sendo **próprias do projeto**. O fundo das telas (céu estrelado e horizonte de Marte) é gerado por código, com sorteio de semente fixa |
+| **Menu** | 5 botões com ícones e sem números: Jogar, História, Controles, Configurações e Sair. Uma faixa de ícones resume a jogabilidade (pegue os livros, leve ao Campus, evite os vilões, o café devolve uma falta) |
+| **Configurações** (`TelaConfiguracoes`, nova) | Volume (sons, música, vibração), Conta online, Meu histórico, Ranking local, Ranking global e Apagar ranking. Cada tela aberta daqui volta para cá |
+| **História** | Texto curto e os 3 passos do objetivo com ícones (`PassosDoObjetivo`) |
+| **Tela do semestre** | Valor dos livros e capacidade da nave com ícones; faltas e créditos (e, no Contra o tempo, "Há X segundos de combustível"); um cartão para cada vilão, com "NOVO!" no que estreia |
+| **Entre semestres** (`TelaFimDeJogo`) | Trilha do curso até o capelo da Formatura (concluído, próximo, perdido), cartões de pontos, livros, passos e tempo, e uma prévia do que estreia no próximo semestre |
+| **HUD** | Só os números do jogo, com ícones: créditos, corações das faltas, lugares da nave, os 6 livros da entrega (acendem no Campus) e a barra de combustível. As mensagens saíram do painel: só o aviso de **nave cheia** aparece, numa faixa preta semitransparente sobre o mapa, que some sozinha |
+| **Telas largas** | O `FitViewport` (que deixava faixas pretas nas laterais em celulares de ~20:9) foi trocado pelo `ExtendViewport`: a área de 960 × 720 continua inteira e centralizada, e a sobra dos lados mostra o fundo, gerado mais largo (420 × 180 pixels) para não distorcer o planeta. Pedido da Lívia ao testar em paisagem no Samsung |
+| **Casinha** | Ícone no canto do painel: abandona a missão, mostra "MISSÃO ABANDONADA" e volta ao menu (ESC, Q e o Voltar do celular fazem o mesmo). O total dos semestres já concluídos ainda vai para o ranking e o servidor |
+
+**Organização do código:** o registro no ranking local e o envio ao servidor saíram da `TelaFimDeJogo` para a classe `RegistroDoCurso`, usada também pelo abandono. Assim os dois caminhos registram do mesmo jeito, sem código repetido. Nenhuma regra mudou nesta fase; os 162 testes continuam passando.
+
+**Como as telas foram conferidas:** como as telas não podem ser abertas no ambiente de geração, cada layout foi simulado antes com as mesmas imagens e coordenadas do código, e depois a Lívia conferiu no jogo e pediu os ajustes (textos encostando no botão, informações repetidas, ícone de casinha no lugar do de três barras).
+
+### 16.15 Teste em celular físico e correção do Java (fase_07.8)
+
+- **Aparelho:** Samsung **SM-S731B**, Android 16, instalado pelo cabo USB (depuração USB) e jogado com o direcional de toque.
+- **Erro encontrado:** o build Android falhou de novo com `jlink executable ... does not exist`. **Causa:** o arquivo `gradle/gradle-daemon-jvm.properties` pedia "qualquer Java 25", e o único Java 25 encontrado era o da extensão do VS Code, que não tem `jlink`. Tentar regravar o arquivo pedindo o Java 21 falhou também, porque o projeto não tem o plugin de download de Java. **Solução:** o arquivo foi **removido** e, no Android Studio, o **Gradle JDK** passou a ser o `jbr-25` (o Java completo que vem com o Android Studio). No terminal, basta apontar `JAVA_HOME` para a pasta `jbr` do Android Studio.
+
 ---
 
 ## 17. SOLID e GRASP no projeto (visão consolidada — #15)
@@ -1022,9 +1090,9 @@ Esta seção reúne, em um só lugar, **onde** cada princípio aparece no códig
 
 | Princípio | Onde está no código | Por que ajuda |
 |---|---|---|
-| **S** — Responsabilidade única | `Missao` cuida do tabuleiro (ocupação, colisão, embarque, inimigos, meteoros). `Partida` cuida de um turno (comando → eventos, pontos, vitória e derrota). `Graduacao` cuida da sequência de semestres. As telas só desenham. Fora da `TelaPartida` ficaram o texto do turno (`MensagensDoTurno`), os sons (`SonsDoTurno`), a aparência da nave (`AparenciaDaNave`) e a repetição do direcional (`RepeticaoDeMovimento`). No servidor, cada assunto tem *Controller* (HTTP), *Servico* (regra), *Repositorio* (banco) e DTOs (`...Requisicao` e `...Resposta`) | Cada classe muda por um motivo só. Mudar um texto não mexe na regra, e mudar a regra não mexe no desenho |
-| **O** — Aberto/fechado | `ElementoEspacial` e `Inimigo`. A `Disciplina` (fase 7) e o `Perseguidor` (fase 7.6) entraram como **classes novas**. A legenda da tela é montada com `getSimbolo()` e `getDescricao()`, então ela mostrou o livro e a caneta sem mudar o código de desenho. O movimento de cada inimigo é um "gancho" (`moverNa`) que a subclasse sobrescreve | Um tipo novo de inimigo ou de passageiro não exige alterar o laço da `Missao` nem o desenho do mapa |
-| **L** — Substituição de Liskov | O `Perseguidor` pode estar em qualquer lugar onde se espera um `Inimigo`. A `Missao` guarda uma `List<Inimigo>` e trata todos igual, e os testes antigos de colisão continuaram passando. A `Disciplina` embarca e desembarca como qualquer `Passageiro` | As subclasses não quebram o que a classe-mãe promete (posição, colisão, símbolo) |
+| **S** — Responsabilidade única | `Missao` cuida do tabuleiro (ocupação, colisão, embarque, inimigos, meteoros). `Partida` cuida de um turno (comando → eventos, pontos, vitória e derrota). `Graduacao` cuida da sequência de semestres. As telas só desenham. Fora da `TelaPartida` ficaram o texto do turno (`MensagensDoTurno`), os sons (`SonsDoTurno`), a aparência da nave (`AparenciaDaNave`), a repetição do direcional (`RepeticaoDeMovimento`) e o registro no ranking e no servidor (`RegistroDoCurso`). No servidor, cada assunto tem *Controller* (HTTP), *Servico* (regra), *Repositorio* (banco) e DTOs (`...Requisicao` e `...Resposta`) | Cada classe muda por um motivo só. Mudar um texto não mexe na regra, e mudar a regra não mexe no desenho |
+| **O** — Aberto/fechado | `ElementoEspacial` e `Inimigo`. A `Disciplina`, a `Pendencia`, o `Cafe` e os vilões `Procrastinacao` e `PrazoDeEntrega` entraram como **classes novas**. O mapa desenha cada elemento pela imagem do seu símbolo (`getSimbolo()`), então eles apareceram sem mudar o código de desenho. O movimento de cada inimigo é um "gancho" (`moverNa`) que a subclasse sobrescreve | Um tipo novo de inimigo ou de passageiro não exige alterar o laço da `Missao` nem o desenho do mapa |
+| **L** — Substituição de Liskov | O `PrazoDeEntrega` pode estar em qualquer lugar onde se espera um `Inimigo`. A `Missao` guarda uma `List<Inimigo>` e trata todos igual, e os testes antigos de colisão continuaram passando. A `Disciplina` embarca e desembarca como qualquer `Passageiro` | As subclasses não quebram o que a classe-mãe promete (posição, colisão, símbolo) |
 | **I** — Segregação de interfaces | `RepositorioRanking` tem só carregar e salvar. `ServicoOnline` tem só o que o jogo usa do servidor (cadastrar, entrar, sair, registrar partida, histórico, ranking) | Quem implementa (arquivo, HTTP, versão de teste) não é obrigado a ter métodos que não usa |
 | **D** — Inversão de dependência | A aplicação **define** `RepositorioRanking` e `ServicoOnline`, e a infraestrutura **implementa** (`RankingEmArquivo`, `ClienteHttpDoServidor`). `Clock` e `Random` são recebidos pelo construtor. No servidor, o Spring injeta os repositórios nos serviços pelo construtor | As regras não dependem de arquivo, rede nem relógio real. Por isso os testes usam `RelogioAjustavel`, sorteio controlado e repositório em memória |
 
@@ -1037,8 +1105,8 @@ Esta seção reúne, em um só lugar, **onde** cada princípio aparece no códig
 | **Controller** (controlador) | `Partida` recebe os `Comando`s do turno. `Graduacao` controla o curso (iniciar, concluir, trancar). No servidor, os `...Controller` recebem as requisições | As telas não falam direto com o domínio: falam com um controlador da aplicação |
 | **Low Coupling** (baixo acoplamento) | O domínio e a aplicação não importam o libGDX. As telas não conhecem HTTP nem JSON. O servidor é um projeto separado, que não importa nada do jogo | Trocar a plataforma (desktop → Android) ou o servidor não mexe nas regras. Os mesmos testes servem às duas plataformas |
 | **High Cohesion** (alta coesão) | `Recursos` (só imagens, sons e fontes), `Paleta` (só cores), `OpcoesDoJogo` (só preferências), `DirecionalDeToque` (só o círculo de toque), `TecladoGrafico` (só a tradução de teclas) | Classes pequenas, cada uma com um assunto |
-| **Polymorphism** (polimorfismo) | `Inimigo.moverNa` e `aposColidir`: a prova surpresa anda ao acaso, e o perseguidor persegue e recua. `ElementoEspacial.getSimbolo` e `getDescricao`. `ModoDeJogo` (Clássico e Contra o tempo) | Em vez de `if (inimigo é perseguidor) ...`, cada tipo decide o próprio comportamento |
-| **Pure Fabrication** (invenção pura) | `GeradorDeMissao`, `Ranking`, `RankingEmArquivo`, `ClienteHttpDoServidor`, `MensagensDoTurno`, `SonsDoTurno`, `AparenciaDaNave`, `TecladoGrafico`. Nenhuma delas existe no "mundo do jogo"; foram criadas para manter as outras coesas | Tiram do domínio as tarefas técnicas (sortear, gravar, traduzir, enviar) |
+| **Polymorphism** (polimorfismo) | `Inimigo.moverNa` e `aposColidir`: a Procrastinação vagueia ao acaso, e o Prazo de entrega persegue e recua. `ElementoEspacial.getSimbolo` e `getDescricao`. `ModoDeJogo` (Clássico e Contra o tempo) | Em vez de `if (inimigo é perseguidor) ...`, cada tipo decide o próprio comportamento |
+| **Pure Fabrication** (invenção pura) | `GeradorDeMissao`, `Ranking`, `RankingEmArquivo`, `ClienteHttpDoServidor`, `MensagensDoTurno`, `SonsDoTurno`, `AparenciaDaNave`, `TecladoGrafico`, `RegistroDoCurso`, `PassosDoObjetivo`. Nenhuma delas existe no "mundo do jogo"; foram criadas para manter as outras coesas | Tiram do domínio as tarefas técnicas (sortear, gravar, traduzir, enviar) |
 | **Indirection** (indireção) | `Comando` e `Evento` entre as telas e as regras. `ServicoOnline` e `RepositorioRanking` entre a aplicação e a infraestrutura. `JogoMissaoMarte.executarOnline` entre as telas e a thread de rede | Um intermediário evita que dois lados se conheçam diretamente |
 | **Protected Variations** (variações protegidas) | Teclado, botões de toque e direcional geram o mesmo `Comando`, então a `Partida` não mudou quando o Android e o joystick chegaram. O `ServicoOnline` protege o jogo de mudanças no HTTP. O `Clock` protege as regras do relógio real | Os pontos que mais mudam (entrada, plataforma, rede, tempo) ficam atrás de uma interface estável |
 
@@ -1046,11 +1114,12 @@ Esta seção reúne, em um só lugar, **onde** cada princípio aparece no códig
 
 | Ponto | O que acontece | Por que ficou assim |
 |---|---|---|
-| **`Missao` cresceu** (364 linhas) | Com a fase 7 ela ganhou o desembarque, o caminho do perseguidor e os meteoros. Ainda é coesa (tudo é "regra do tabuleiro"), mas está no limite do SRP | Dividir, por exemplo numa classe `SemanaDeProvas` e numa `Perseguicao`, seria o próximo passo. Não fiz por causa do prazo e para não arriscar regras que já estão testadas |
-| **`TelaPartida` é grande** (665 linhas) | Desenha o mapa, o painel, os efeitos, o direcional e a pausa | As decisões já saíram dela (mensagens, sons, aparência, repetição). O que sobrou é desenho. Dá para separar o painel numa classe própria |
+| **`Missao` cresceu** (395 linhas) | Com a fase 7 ela ganhou o desembarque, o caminho do Prazo de entrega, os meteoros e o café. Ainda é coesa (tudo é "regra do tabuleiro"), mas está no limite do SRP | Dividir, por exemplo numa classe `SemanaDeProvas` e numa `Perseguicao`, seria o próximo passo. Não fiz por causa do prazo e para não arriscar regras que já estão testadas |
+| **`TelaPartida` é grande** (748 linhas) | Desenha o mapa, o painel, os efeitos, o direcional, a faixa de avisos, o abandono e a pausa | As decisões já saíram dela (mensagens, sons, aparência, repetição). O que sobrou é desenho. Dá para separar o painel numa classe própria |
 | **`switch` sobre `Evento`** em `MensagensDoTurno` e `SonsDoTurno` | Um evento novo exige um `case` novo (OCP parcial) | O `Evento` é um conjunto fechado e pequeno. O `switch` deixa claro o texto e o som de cada evento, e os testes pegam um evento esquecido |
+| **`instanceof` em `Partida.tipoDeColisao`** | Para saber qual vilão causou a colisão, a `Partida` testa a classe (polimorfismo parcial) | São três casos fixos e só servem para a mensagem e o som. Um método `eventoDeColisao()` em cada elemento evitaria o `instanceof`, mas colocaria um `Evento` (da aplicação) dentro do domínio |
 | **`GeradorDeMissao.criarPassageiro` usa `switch`** | O modo original (passageiros por dificuldade) ainda escolhe o tipo por índice | Ficou de fora porque a Graduação usa só `Disciplina` |
-| **`Perseguidor extends ProvaSurpresa`** | Herança para reaproveitar o passo ao acaso como plano B | É simples e passa no teste de Liskov. Uma "estratégia de movimento" (composição) seria mais flexível se surgirem mais tipos de inimigo |
+| **`PrazoDeEntrega extends Procrastinacao`** | Herança para reaproveitar o passo ao acaso como plano B | É simples e passa no teste de Liskov. Uma "estratégia de movimento" (composição) seria mais flexível se surgirem mais tipos de inimigo |
 
 ---
 
@@ -1064,10 +1133,10 @@ Esta seção reúne, em um só lugar, **onde** cada princípio aparece no códig
 | Servidor | Usa HTTP sem criptografia (só no ambiente local e no APK de depuração) | HTTPS em produção |
 | Servidor | Banco H2 embutido; não há limite de tentativas de login | PostgreSQL (trocando só a URL e o driver) e um limite de tentativas |
 | Servidor | A senha vai até 72 caracteres (limite do BCrypt) | Já é validado e informado ao jogador |
-| Android | Testado só no emulador (Pixel 9, API 36), não em celular físico | Testar em aparelhos reais |
+| Android | Testado no emulador (Pixel 9, API 36) e num celular físico (Samsung SM-S731B, Android 16); outros tamanhos de tela e fabricantes não foram testados | Testar em mais aparelhos |
 | Android | Em retrato a imagem fica menor (o jogo foi desenhado em 4:3); paisagem é a orientação recomendada | Um layout próprio para retrato |
 | Android | O APK é só de depuração, e é preciso entrar na conta a cada abertura (o token fica só na memória, por segurança) | APK de release com chave própria, fora do Git |
-| Jogo | O 8º semestre é exigente: um robô que só desvia dos avisos vence 68%; um mais atento, 90% (seção 16.12) | Reduzir para 1 caneta no 8º, se a dificuldade incomodar |
+| Jogo | O 4º semestre é o mais exigente: um robô que só desvia dos avisos e da casa do inimigo vence 91% (seção 16.13) | Ajustar a tabela da `GradeDoCurso`, se a dificuldade incomodar |
 | Código | `Missao` e `TelaPartida` grandes; `switch` sobre `Evento` (seção 17.3) | Extrair classes, como descrito |
 
 ### 18.2 Erros encontrados durante o projeto e como foram resolvidos
@@ -1081,12 +1150,15 @@ Esta seção reúne, em um só lugar, **onde** cada princípio aparece no códig
 | Sprint 4 | `jlink executable ... does not exist` ao compilar o módulo Android | O Gradle escolheu um JRE (sem `jlink`) para o daemon | *Gradle JVM criteria* = 21 (README da `parte04`) |
 | Sprint 4 | Dicas de teclado apareciam no celular | As telas não sabiam a plataforma | Dicas de toque no celular (fase 7.4) |
 | Fase 7.2 | Inimigo podia ficar sobre outro elemento, e uma prova surpresa podia andar 2 casas | Novo sorteio partia da casa recusada; havia um limite de 20 tentativas | O sorteio refaz a partir da casa original; sem casa livre, o inimigo fica parado (seção 16.8) |
-| Fase 7.2 | O resultado dependia de sorte (21% de derrota no 8º semestre) | Inimigos que "teleportavam" para qualquer casa | Inimigos que andam uma casa (`ProvaSurpresa`), conferido por simulação |
+| Fase 7.2 | O resultado dependia de sorte (21% de derrota no 8º semestre) | Inimigos que "teleportavam" para qualquer casa | Inimigos que andam uma casa (`ProvaSurpresa`, hoje `Procrastinacao`), conferido por simulação |
 | Fase 7.6 | 7º e 8º semestres difíceis demais (33% a 43% de vitória) | A caneta andava a cada 2 turnos | A cada 3 turnos, com 1 caneta no 7º |
+| Fase 7.7 | Nos modos antigos, o Engenheiro aparecia com a imagem do perseguidor | Os dois usavam o símbolo `E`, e a imagem do perseguidor substituía a dele | Cada vilão ganhou um símbolo próprio (`R`, `Z`, `F`, `C`) |
+| Fase 7.8 | Texto da História passando por baixo do botão Voltar; informações repetidas nas telas (percebido pela Lívia ao testar) | Textos longos demais para a tela de 960 × 720 | Textos encurtados e telas reorganizadas (seção 16.14) |
+| Fase 7.8 | `jlink executable ... does not exist` ao instalar no celular | `gradle-daemon-jvm.properties` pedia Java 25, e o Gradle escolheu o Java da extensão do VS Code, sem `jlink` | Arquivo removido; Gradle JDK = `jbr-25` do Android Studio (seção 16.15) |
 
 **Erros no processo de desenvolvimento**, registrados por transparência:
 
-- **README desatualizado.** O README citava 129 testes depois de o total mudar; foi corrigido para 152.
+- **README desatualizado.** O README citava 129 testes depois de o total mudar; foi corrigido (hoje são 162).
 - **Testes com a expectativa errada (corrigidos antes da entrega).**
   - O teste da repetição do direcional esperava 6 passos, e o certo eram 7.
   - O cenário do teste de meteoros usava o sentido errado do eixo y (no domínio, "cima" diminui o y).
@@ -1094,7 +1166,7 @@ Esta seção reúne, em um só lugar, **onde** cada princípio aparece no códig
 
 **Como os erros foram evitados ou pegos:**
 
-- **Testes automáticos:** 152 no fim do projeto, todos sem janela nem rede.
+- **Testes automáticos:** 162 no fim do projeto, todos sem janela nem rede.
 - **Simulações de milhares de partidas** para conferir que os níveis eram possíveis.
 - **Gerador que recusa semestres impossíveis** (a busca de rota do `GeradorDeMissao`).
 - **Validação manual no emulador**, registrada em evidências (MM-12).

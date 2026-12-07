@@ -26,7 +26,7 @@ O projeto evoluiu o jogo *Missão Marte Unifor* em etapas, cada uma numa pasta p
 | `parte02/` | Sprint 2 | Versão gráfica com libGDX (módulos `core` e `desktop`) | 65 |
 | `parte03/servidor/` | Sprint 3 | Servidor Spring Boot: cadastro, login, partidas e ranking global | 25 |
 | `parte03/cliente/` | Sprint 3 | Jogo gráfico ligado ao servidor (conta online, ranking global, histórico) | 90 |
-| `parte04/` | Sprint 4 e fase 7 | O mesmo jogo no **desktop e no Android**, com a melhoria **Graduação em Marte** | **152** |
+| `parte04/` | Sprint 4 e fase 7 | O mesmo jogo no **desktop e no Android**, com a melhoria **Graduação em Marte** | **162** |
 | `docs/` | Todas | Arquitetura e decisões (`arquitetura.md`), relatório técnico (`relatorio.md`), roteiro da apresentação (`roteiro-apresentacao.md`) e planejamento das issues | — |
 
 Cada pasta preserva a etapa anterior: nenhuma pasta antiga foi alterada depois de concluída, como pede o Guião. **A versão final do jogo é a `parte04`.**
@@ -63,9 +63,9 @@ cd parte04
 ```
 
 No jogo:
-1. Aperte **8** (Conta online) e cadastre um jogador de teste.
+1. Vá em **Configurações > Conta online** e cadastre um jogador de teste.
 2. Volte e aperte **1** (Jogar). Digite o nome e escolha o modo: **C** (Clássico) ou **T** (Contra o tempo).
-3. Ao terminar (Formatura ou derrota), a pontuação vai para o ranking local e para o servidor. Confira no menu **6** (ranking global) e **7** (meu histórico).
+3. Ao terminar (Formatura ou derrota), a pontuação vai para o ranking local e para o servidor. Confira em **Configurações > Ranking global** e **Meu histórico**.
 
 **No Android:** abra a pasta `parte04` no Android Studio, ligue o emulador e rode a configuração **android**. No emulador, o computador (onde roda o servidor) é `http://10.0.2.2:8080`, e esse já é o endereço padrão do app. Detalhes em [`parte04/README.md`](parte04/README.md).
 
@@ -107,7 +107,7 @@ cd parte03\cliente
 **Parte 04 — desktop e Android (versão final)**
 ```powershell
 cd parte04
-.\gradlew.bat core:test                             # 152 testes
+.\gradlew.bat core:test                             # 162 testes
 .\gradlew.bat desktop:run                           # abre o jogo no computador
 .\gradlew.bat android:assembleDebug                 # gera o APK de depuração
 .\gradlew.bat android:installDebug                  # instala no emulador ligado
@@ -143,25 +143,30 @@ O token vai no cabeçalho `Authorization: Bearer <token>`. As respostas usam DTO
 | Servidor | `MISSAO_TOKEN_HORAS` | `24` | Validade do token, em horas |
 | Jogo (desktop) | `MISSAO_SERVIDOR` (variável de ambiente, opcional) | `http://localhost:8080` | Também dá para trocar na tela **Conta online** |
 | Jogo (Android) | Endereço do servidor (tela **Conta online**) | `http://10.0.2.2:8080` no emulador | Num celular físico, digite o IP do computador (na mesma rede) |
-| Jogo | Sons, música e vibração (menu **4**, Opções) | ligados | Salvos nas preferências do libGDX, fora do projeto |
+| Jogo | Sons, música e vibração (**Configurações > Volume**) | ligados | Salvos nas preferências do libGDX, fora do projeto |
 | Android | `parte04/local.properties` (`sdk.dir`) | criado pelo Android Studio | **Não vai para o Git** (está no `.gitignore`) |
 
 ---
 
 ## A melhoria: Graduação em Marte (`parte04`, fase 7)
 
-A Unifor abriu um campus em Marte, e a piloto-estudante precisa concluir os **8 semestres** do curso.
+A Unifor abriu um campus em Marte, e a piloto-estudante precisa concluir os **4 semestres** do curso.
 
-- **Objetivo de cada semestre:** buscar as 6 disciplinas (livros, cada um com o seu valor) e levá-las ao Campus.
-- **O que fica mais difícil a cada semestre:** a nave leva menos livros por vez, e aparecem mais inimigos.
-  - **Época de avaliação** (do 4º semestre em diante): canetas vermelhas que perseguem a nave.
-  - **Semana de provas** (do 6º semestre em diante): casas marcadas com "!" são atingidas no turno seguinte.
+- **Objetivo de cada semestre:** buscar as 6 disciplinas (livros, cada um com o seu valor) e levá-las ao Campus. Livros e café são pegos **só de passar por cima**, e desembarcam sozinhos no Campus.
+- **Dificuldade crescente, estilo Tetris:** a nave leva menos livros por vez (4, 3, 2, 2), e cada semestre traz um **vilão universitário** novo:
+
+| Vilão | Aparece | Como age |
+|---|---|---|
+| Pendência (formulários) | sempre | Parada no caminho |
+| Procrastinação (nuvem sonolenta) | 2º semestre | Vagueia sem rumo |
+| Prazo de entrega (despertador) | 3º semestre | Persegue a nave e recua depois de pegá-la |
+| Semana de provas (sinal "!") | 4º semestre | Casas marcadas são atingidas no turno seguinte |
+| Café (item bom) | do 2º em diante | Devolve uma falta |
+
 - **O mapa não tem bordas:** a nave sai por um lado e entra pelo outro.
-- **Desembarque automático:** os livros desembarcam sozinhos ao chegar no Campus, e o valor entra nos pontos nesse momento.
-- **Dois modos:** Clássico e **Contra o tempo**. No Contra o tempo, o combustível é medido em segundos.
-- **Celular:** um **direcional de toque**. Segurando o dedo numa direção, a nave anda casa por casa.
-- **Menu novo:** História, Controles e Opções (sons, música de fundo, vibração).
-- **Visual da nave:** chama animada no propulsor e a nave cada vez mais danificada a cada falta.
+- **Dois modos:** Clássico e **Contra o tempo** (combustível medido em segundos).
+- **Celular:** **direcional de toque**; testado no emulador e num Samsung SM-S731B.
+- **Visual em pixel art:** imagens de 16 × 16 geradas pelo projeto, menu com ícones, tela de **Configurações**, tela de cada semestre explicando os vilões com ícones, trilha do curso até a Formatura e um HUD só com ícones. A **casinha** no painel abandona a missão e volta ao menu.
 
 A tabela de progressão, os critérios de aceite, os testes e as simulações que garantem que nenhum semestre é impossível estão na seção 16 de [`docs/arquitetura.md`](docs/arquitetura.md).
 

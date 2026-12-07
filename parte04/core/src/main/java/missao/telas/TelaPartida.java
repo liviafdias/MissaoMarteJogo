@@ -715,7 +715,7 @@ public class TelaPartida extends TelaBase {
 
     private void desenharPausa(SpriteBatch batch) {
         batch.setColor(0, 0, 0, 0.7f);
-        batch.draw(recursos.getPixel(), 0, 0, LARGURA, ALTURA);
+        batch.draw(recursos.getPixel(), esquerdaVisivel(), baseVisivel(), larguraVisivel(), alturaVisivel());
         batch.setColor(Color.WHITE);
         recursos.getFonteTitulo().draw(batch, "PAUSADO", 0, ALTURA / 2 + 60, LARGURA, Align.center, false);
         recursos.getFonteTexto().draw(batch, "O tempo de jogo está parado.", 0, ALTURA / 2 - 10, LARGURA, Align.center, false);
