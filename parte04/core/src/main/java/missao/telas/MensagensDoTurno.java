@@ -39,8 +39,13 @@ public final class MensagensDoTurno {
                             quantidade, quantidade == 1 ? "entregue" : "entregues", resultado.pontosDesembarcados()));
                     break;
                 case COLISAO:
-                    if (!resultado.contem(Evento.SEM_VIDAS)) {
+                    if (!resultado.contem(Evento.SEM_VIDAS) && !resultado.contem(Evento.ATINGIDA_NA_SEMANA_DE_PROVAS)) {
                         mensagens.add(String.format("Colisão! Faltas restantes: %d", nave.getVidas()));
+                    }
+                    break;
+                case ATINGIDA_NA_SEMANA_DE_PROVAS:
+                    if (!resultado.contem(Evento.SEM_VIDAS)) {
+                        mensagens.add(String.format("Semana de provas! Faltas restantes: %d", nave.getVidas()));
                     }
                     break;
                 case SEM_VIDAS:

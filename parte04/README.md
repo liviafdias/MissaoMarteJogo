@@ -34,7 +34,7 @@ Uma biblioteca Java para jogos que roda o mesmo código em desktop, Android, iOS
 | Comando | O que faz |
 |---|---|
 | `.\gradlew.bat desktop:run` | **Abre o jogo** em uma janela |
-| `.\gradlew.bat core:test` | Roda os 129 testes (regras, semestres, combustível, toque, mensagens, sons e comunicação com o servidor), sem abrir janela |
+| `.\gradlew.bat core:test` | Roda os 152 testes (regras, semestres, combustível, perseguidores, meteoros, toque, mensagens, sons e comunicação com o servidor), sem abrir janela |
 | `.\gradlew.bat android:assembleDebug` | **Gera o APK de depuração** em `android\build\outputs\apk\debug\android-debug.apk` |
 | `.\gradlew.bat android:installDebug` | Gera e instala o APK no emulador/celular conectado |
 | `.\gradlew.bat build` | Compila todos os módulos e roda os testes |
@@ -99,6 +99,7 @@ As capturas de tela do teste ficam em `docs/evidencias/android/`. A tabela abaix
 | **Login a cada abertura** | O token fica só na memória (por segurança). Se o Android encerrar o app, é preciso entrar de novo. O ranking local não se perde, porque é gravado na hora em que muda |
 | **Versão mínima** | Android 8.0 (API 26) ou mais novo |
 | ~~Dicas de teclado no celular~~ | **Resolvida na fase 7.4:** no celular, as telas mostram só dicas de toque |
+| **8º semestre exigente** | Com 2 canetas perseguindo e 2 casas "!" por turno, um robô que só desvia dos avisos vence 68% das vezes, e um mais atento vence 90% (simulação na seção 16.12 de `docs/arquitetura.md`). É difícil de propósito, mas possível |
 | **Teclado virtual** | Para digitar o nome e os dados da conta é usado o teclado do sistema. O texto aparece no campo do jogo, e não numa caixa nativa do Android |
 
 ### Problemas conhecidos e soluções
@@ -119,14 +120,16 @@ A Unifor abriu um campus em Marte, e a piloto-estudante precisa concluir os **8 
 5. Leve os livros ao Campus: ao chegar, eles **desembarcam sozinhos** e o valor entra nos pontos. Quando a nave estiver cheia, volte para entregar.
 6. A nave **atravessa as bordas**: sai por um lado e entra pelo outro, sem gastar ponto.
 7. Cada movimento custa 1 crédito (o semestre começa com 40). Cada colisão com uma pendência ou uma prova surpresa é uma **falta** (3 por semestre).
+   - **Época de avaliação** (do 4º semestre em diante): canetas vermelhas que **perseguem** a nave, andando uma casa a cada 3 turnos. Depois de pegar a nave, elas recuam. No Campus você está a salvo.
+   - **Semana de provas** (do 6º semestre em diante): casas marcadas com um **"!"** vermelho são atingidas no turno seguinte. Saia delas! O "!" nunca cai na casa onde a nave está, nem em livros, por isso parar para pegar um livro é seguro.
 8. Entregou as 6, o semestre está concluído e os pontos somam ao total. Concluiu o 8º: **Formatura!** No fim (Formatura ou derrota), o total vai para o ranking local e, com a conta conectada, para o servidor.
 
-| Semestre | Livro vale | Nave leva | Inimigos | Combustível (Contra o tempo) |
-|---|---|---|---|---|
-| 1º / 2º | 10 | 4 | 0 / 1 | 85 s / 75 s |
-| 3º / 4º | 15 | 3 | 1 / 2 | 70 s / 65 s |
-| 5º / 6º | 20 | 2 | 2 / 3 | 65 s / 60 s |
-| 7º / 8º | 25 | 2 | 3 / 4 | 55 s / 50 s |
+| Semestre | Livro vale | Nave leva | Inimigos (dos quais perseguem) | Casas "!" por turno | Combustível (Contra o tempo) |
+|---|---|---|---|---|---|
+| 1º / 2º | 10 | 4 | 0 / 1 | 0 | 85 s / 75 s |
+| 3º / 4º | 15 | 3 | 1 / 2 (1) | 0 | 70 s / 65 s |
+| 5º / 6º | 20 | 2 | 2 (1) / 3 (1) | 0 / 1 | 65 s / 60 s |
+| 7º / 8º | 25 | 2 | 3 (1) / 4 (2) | 1 / 2 | 55 s / 50 s |
 
 No menu: **1** jogar; **2** história; **3** controles; **4** opções (sons, música de fundo e vibração); **5** ranking local; **6** ranking global; **7** meu histórico; **8** conta online; **9** apaga o ranking local (pede confirmação S/N); **0** ou **ESC** sai (pede confirmação S/N).
 
@@ -219,7 +222,7 @@ parte04/
 
 | Recurso | Origem | Licença |
 |---|---|---|
-| `assets/imagens/*.png` (nave, professor, engenheiro, astronauta, asteroide, inimigo, plataforma, terreno, vida; na fase 7: livro, nave_dano0 a 2, chama0 a 2) | **Gerados pelo projeto** em `ferramentas/GeradorDeAssets.java` (desenho com Java 2D) | Próprios |
+| `assets/imagens/*.png` (nave, professor, engenheiro, astronauta, asteroide, inimigo, plataforma, terreno, vida; na fase 7: livro, nave_dano0 a 2, chama0 a 2, perseguidor) | **Gerados pelo projeto** em `ferramentas/GeradorDeAssets.java` (desenho com Java 2D) | Próprios |
 | `assets/sons/*.wav` (mover, embarcar, colisão, limite, vitória, derrota; na fase 7.4: música de fundo) | **Gerados pelo projeto** em `ferramentas/GeradorDeAssets.java` (síntese de ondas e ruído) | Próprios |
 | `android/res/drawable-*/ic_launcher.png` (ícone do app) | **Gerado pelo projeto** a partir de `assets/imagens/nave.png` | Próprio |
 | `assets/fontes/DejaVuSans.ttf` e `DejaVuSans-Bold.ttf` | [DejaVu Fonts](https://dejavu-fonts.github.io/) | Bitstream Vera (livre), ver `LICENCA-DejaVu.txt` |

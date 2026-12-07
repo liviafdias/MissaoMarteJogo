@@ -19,7 +19,8 @@ import missao.dominio.Pontuacao;
  * ser usada pelo console, pelo libGDX ou pelos testes.
  *
  * Ordem do turno: comando -> movimento/embarque -> desembarque na base ->
- * inimigos -> pontuação -> colisão -> vitória. Comandos recusados não
+ * inimigos -> pontuação -> meteoros avisados -> colisão -> novos avisos ->
+ * vitória. Comandos recusados não
  * consomem turno.
  *
  * Fase 7 ("Graduação em Marte"):
@@ -134,15 +135,22 @@ public class Partida {
         }
 
         Nave nave = missao.getNave();
-        if (missao.verificaColisao()) {
-            nave.perderVida();
+        // Fase 7.6: as casas avisadas no turno anterior são atingidas agora
+        boolean atingida = missao.resolverMeteoros();
+        if (missao.verificaColisao() || atingida) {
+            nave.perderVida(); // uma falta por turno, mesmo que bata e seja atingida juntos
             eventos.add(Evento.COLISAO);
+            if (atingida) {
+                eventos.add(Evento.ATINGIDA_NA_SEMANA_DE_PROVAS);
+            }
             if (nave.semVidas()) {
                 eventos.add(Evento.SEM_VIDAS);
                 encerrar(EstadoPartida.DERROTA_SEM_VIDAS);
                 return new ResultadoTurno(true, eventos, embarcado, desembarcados);
             }
+            missao.aposColisao(random); // ex.: o perseguidor que pegou a nave recua
         }
+        missao.anunciarMeteoros(random); // avisos para o próximo turno (sem efeito se não houver meteoros)
 
         if (missao.concluida()) {
             eventos.add(Evento.VITORIA);

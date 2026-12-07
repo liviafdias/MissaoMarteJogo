@@ -61,4 +61,13 @@ class MensagensDaGraduacaoTest {
         assertEquals(List.of("Sem créditos para continuar!"),
                 MensagensDoTurno.de(new ResultadoTurno(true, List.of(Evento.SEM_PONTOS), null), nave));
     }
+
+    @Test
+    @DisplayName("Fase 7.6: atingida na Semana de provas tem mensagem própria (sem repetir a de colisão)")
+    void semanaDeProvas() {
+        Nave nave = new Nave("T", 1, 2);
+        ResultadoTurno r = new ResultadoTurno(true,
+                List.of(Evento.MOVEU, Evento.COLISAO, Evento.ATINGIDA_NA_SEMANA_DE_PROVAS), null);
+        assertEquals(List.of("Semana de provas! Faltas restantes: 2"), MensagensDoTurno.de(r, nave));
+    }
 }

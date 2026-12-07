@@ -36,6 +36,9 @@ class GeradorDeSemestreTest {
                 assertEquals(Semestre.DISCIPLINAS, m.getPassageiros().size(), contexto);
                 assertEquals(Semestre.PENDENCIAS, m.getAsteroides().size(), contexto);
                 assertEquals(semestre.inimigos(), m.getInimigos().size(), contexto);
+                assertEquals(semestre.perseguidores(),
+                        m.getInimigos().stream().filter(i -> i instanceof missao.dominio.Perseguidor).count(), contexto);
+                assertEquals(semestre.meteoros(), m.getMeteorosPorTurno(), contexto);
                 assertEquals(semestre.capacidade(), m.getNave().getCapacidade(), contexto);
                 assertEquals(Semestre.FALTAS, m.getNave().getVidas(), contexto);
                 for (Passageiro p : m.getPassageiros()) {

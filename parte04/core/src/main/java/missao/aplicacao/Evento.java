@@ -20,5 +20,7 @@ public enum Evento {
     /** Fase 7: a nave saiu por uma borda e entrou pela oposta (mapa toroidal). */
     ATRAVESSOU_BORDA,
     /** Fase 7: o combustível do modo Contra o tempo acabou. */
-    SEM_COMBUSTIVEL
+    SEM_COMBUSTIVEL,
+    /** Fase 7.6: a nave estava numa casa atingida pela Semana de provas (vem junto com COLISAO). */
+    ATINGIDA_NA_SEMANA_DE_PROVAS
 }

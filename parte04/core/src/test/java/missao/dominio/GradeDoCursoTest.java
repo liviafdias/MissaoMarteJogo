@@ -37,6 +37,13 @@ class GradeDoCursoTest {
             assertTrue(depois.inimigos() >= antes.inimigos(), "inimigos não diminuem");
             assertTrue(depois.combustivelSegundos() <= antes.combustivelSegundos(), "combustível não aumenta");
             assertTrue(depois.valorDoLivro() >= antes.valorDoLivro(), "livros não valem menos");
+            assertTrue(depois.perseguidores() >= antes.perseguidores(), "perseguidores não diminuem");
+            assertTrue(depois.meteoros() >= antes.meteoros(), "meteoros não diminuem");
+        }
+        for (Semestre s : todos) {
+            assertTrue(s.perseguidores() <= s.inimigos(), "perseguidores fazem parte dos inimigos");
+            assertEquals(s.numero() >= 4, s.perseguidores() > 0, "Época de avaliação a partir do 4º");
+            assertEquals(s.numero() >= 6, s.meteoros() > 0, "Semana de provas a partir do 6º");
         }
         assertTrue(todos.get(todos.size() - 1).capacidade() >= 2, "capacidade mínima 2 (nível não vira maratona)");
     }

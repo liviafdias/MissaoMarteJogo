@@ -30,6 +30,9 @@ public class TelaDeTexto extends TelaBase {
                         + "em segurança ao Campus.",
                 "A cada semestre a nave leva menos livros por vez e aparecem mais provas surpresa no caminho. "
                         + "Cuidado também com as pendências: cada batida é uma falta, e com 3 faltas você reprova.",
+                "Do 4º semestre em diante chega a Época de avaliação: canetas vermelhas que perseguem a nave. "
+                        + "No 6º começa a Semana de provas: as casas marcadas com ! são atingidas no turno seguinte. "
+                        + "No Campus você está a salvo.",
                 "No modo Contra o tempo, o combustível é medido em segundos: entregue tudo antes que acabe.",
                 "Conclua os 8 semestres e chegue à Formatura!"));
     }

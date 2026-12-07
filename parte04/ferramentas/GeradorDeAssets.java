@@ -56,6 +56,7 @@ public class GeradorDeAssets {
         for (int quadro = 0; quadro < 3; quadro++) {
             salvar(chama(quadro), imagens, "chama" + quadro + ".png");
         }
+        salvar(perseguidor(), imagens, "perseguidor.png"); // fase 7.6: "Época de avaliação"
 
         wav(sons, "mover.wav", tom(0.06, 520, 620, 0.35));
         wav(sons, "embarcar.wav", juntar(tom(0.08, 660, 660, 0.5), tom(0.08, 880, 880, 0.5), tom(0.12, 1320, 1320, 0.45)));
@@ -177,6 +178,40 @@ public class GeradorDeAssets {
         g.fill(new Polygon(new int[] {3, 29, 16}, new int[] {0, 0, ponta}, 3));
         g.setPaint(new GradientPaint(16, 0, new Color(255, 255, 230), 16, ponta * 2 / 3, new Color(255, 190, 60, 0)));
         g.fill(new Polygon(new int[] {9, 23, 16}, new int[] {0, 0, ponta * 2 / 3}, 3));
+        g.dispose();
+        return img;
+    }
+
+    /**
+     * Fase 7.6: "Época de avaliação", uma caneta vermelha de correção com olhos
+     * bravos, inclinada como quem vem riscar a prova.
+     */
+    private static BufferedImage perseguidor() {
+        BufferedImage img = nova();
+        Graphics2D g = pincel(img);
+        g.rotate(Math.toRadians(-35), 32, 32);
+        // corpo da caneta
+        g.setPaint(new GradientPaint(24, 0, new Color(240, 60, 60), 40, 0, new Color(150, 10, 20)));
+        g.fill(new RoundRectangle2D.Double(23, 6, 18, 40, 8, 8));
+        // tampa traseira e presilha
+        g.setColor(new Color(90, 10, 15));
+        g.fill(new RoundRectangle2D.Double(23, 4, 18, 8, 6, 6));
+        g.fill(new RoundRectangle2D.Double(38, 8, 4, 18, 3, 3));
+        // ponta
+        g.setColor(new Color(235, 225, 215));
+        g.fill(new Polygon(new int[] {24, 40, 32}, new int[] {46, 46, 58}, 3));
+        g.setColor(new Color(200, 0, 0));
+        g.fill(new Polygon(new int[] {29, 35, 32}, new int[] {53, 53, 60}, 3));
+        // olhos bravos
+        g.setColor(Color.WHITE);
+        g.fill(new Ellipse2D.Double(25, 18, 7, 8));
+        g.fill(new Ellipse2D.Double(33, 18, 7, 8));
+        g.setColor(Color.BLACK);
+        g.fill(new Ellipse2D.Double(28, 21, 3, 4));
+        g.fill(new Ellipse2D.Double(34, 21, 3, 4));
+        g.setStroke(new BasicStroke(2f));
+        g.drawLine(24, 16, 31, 19); // sobrancelhas franzidas
+        g.drawLine(41, 16, 34, 19);
         g.dispose();
         return img;
     }

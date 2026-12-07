@@ -8,10 +8,13 @@ package missao.dominio;
  * @param numero             1 a 8
  * @param valorDoLivro       pontos de cada disciplina entregue
  * @param capacidade         quantas disciplinas a nave leva por vez
- * @param inimigos           quantidade de inimigos
+ * @param inimigos           quantidade de inimigos (inclui os perseguidores)
  * @param combustivelSegundos combustível do modo Contra o tempo
+ * @param perseguidores      fase 7.6: quantos dos inimigos são "Época de avaliação"
+ * @param meteoros           fase 7.6: casas avisadas por turno na "Semana de provas" (0 = sem)
  */
-public record Semestre(int numero, int valorDoLivro, int capacidade, int inimigos, int combustivelSegundos) {
+public record Semestre(int numero, int valorDoLivro, int capacidade, int inimigos, int combustivelSegundos,
+                       int perseguidores, int meteoros) {
 
     /** Iguais em todos os semestres. */
     public static final int DISCIPLINAS = 6;
@@ -21,9 +24,15 @@ public record Semestre(int numero, int valorDoLivro, int capacidade, int inimigo
     public static final int TAMANHO_DO_MAPA = 5;
 
     public Semestre {
-        if (numero < 1 || capacidade < 1 || inimigos < 0 || valorDoLivro < 1 || combustivelSegundos < 1) {
+        if (numero < 1 || capacidade < 1 || inimigos < 0 || valorDoLivro < 1 || combustivelSegundos < 1
+                || perseguidores < 0 || perseguidores > inimigos || meteoros < 0) {
             throw new IllegalArgumentException("Semestre inválido: " + numero);
         }
+    }
+
+    /** Semestre sem os desafios da fase 7.6 (sem perseguidores nem meteoros). */
+    public Semestre(int numero, int valorDoLivro, int capacidade, int inimigos, int combustivelSegundos) {
+        this(numero, valorDoLivro, capacidade, inimigos, combustivelSegundos, 0, 0);
     }
 
     /** "1º semestre", "8º semestre"... */

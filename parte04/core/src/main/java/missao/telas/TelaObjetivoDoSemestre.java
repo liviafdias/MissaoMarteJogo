@@ -56,7 +56,20 @@ public class TelaObjetivoDoSemestre extends TelaBase {
         y -= 50;
         recursos.getFonteTexto().draw(batch, "Inimigos: " + semestre.inimigos() + "   |   Faltas permitidas: "
                 + Semestre.FALTAS + "   |   Créditos: " + Semestre.CREDITOS_INICIAIS, 0, y, LARGURA, Align.center, false);
-        y -= 60;
+        y -= 44;
+        // Fase 7.6: os desafios novos são anunciados antes de começar
+        if (semestre.perseguidores() > 0) {
+            recursos.getFontePequena().draw(batch, "Época de avaliação: " + semestre.perseguidores()
+                    + (semestre.perseguidores() == 1 ? " caneta vermelha persegue" : " canetas vermelhas perseguem")
+                    + " a nave (a cada 3 turnos).", 0, y, LARGURA, Align.center, false);
+            y -= 30;
+        }
+        if (semestre.meteoros() > 0) {
+            recursos.getFontePequena().draw(batch, "Semana de provas: casas marcadas com ! são atingidas no turno seguinte.",
+                    0, y, LARGURA, Align.center, false);
+            y -= 30;
+        }
+        y -= 16;
         if (graduacao.getModo() == ModoDeJogo.CONTRA_O_TEMPO) {
             Color original = new Color(recursos.getFonteTexto().getColor());
             recursos.getFonteTexto().setColor(Paleta.BORDA_MAPA);

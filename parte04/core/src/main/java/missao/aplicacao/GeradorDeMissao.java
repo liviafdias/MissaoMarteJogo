@@ -19,6 +19,7 @@ import missao.dominio.Mapa;
 import missao.dominio.Missao;
 import missao.dominio.Nave;
 import missao.dominio.Passageiro;
+import missao.dominio.Perseguidor;
 import missao.dominio.Professor;
 import missao.dominio.ProvaSurpresa;
 import missao.dominio.Semestre;
@@ -102,8 +103,12 @@ public class GeradorDeMissao {
             do {
                 posicao = sortearPosicaoLivre(missao);
             } while (mapa.distancia(posicao[0], posicao[1], Mapa.BASE_X, Mapa.BASE_Y) < DISTANCIA_MINIMA_INIMIGO);
-            missao.addInimigo(new ProvaSurpresa(posicao[0], posicao[1])); // anda 1 casa por turno: dá para desviar
+            // os primeiros são "Época de avaliação" (perseguem a nave); os demais, provas surpresa
+            missao.addInimigo(i < semestre.perseguidores()
+                    ? new Perseguidor(posicao[0], posicao[1])
+                    : new ProvaSurpresa(posicao[0], posicao[1])); // anda 1 casa por turno: dá para desviar
         }
+        missao.setMeteorosPorTurno(semestre.meteoros());
         return missao;
     }
 

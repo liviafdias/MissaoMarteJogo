@@ -397,6 +397,7 @@ public class TelaPartida extends TelaBase {
                 desenharValorDoLivro(batch, (Disciplina) elemento, mapa, lado);
             }
         }
+        desenharAvisosDeMeteoro(batch, missao, lado);
 
         float nx = MAPA_X + (naveVisualX - mapa.getMin()) * lado;
         float ny = MAPA_Y + (mapa.getMax() - naveVisualY) * lado;
@@ -474,6 +475,31 @@ public class TelaPartida extends TelaBase {
         }
         batch.draw(recursos.getSeta(), x - tamanho / 2, y - tamanho / 2, tamanho / 2, tamanho / 2,
                 tamanho, tamanho, 1f, 1f, rotacao);
+    }
+
+    /**
+     * Fase 7.6: casas que a Semana de provas vai atingir no próximo turno —
+     * um círculo vermelho pulsando com um "!". Só mostra o que a Missao avisou.
+     */
+    private void desenharAvisosDeMeteoro(SpriteBatch batch, Missao missao, float lado) {
+        if (missao.getAvisosDeMeteoro().isEmpty()) {
+            return;
+        }
+        Mapa mapa = missao.getMapa();
+        float pulso = 0.45f + 0.35f * (float) Math.abs(Math.sin(tempoDaChama * 6));
+        Color original = new Color(batch.getColor());
+        BitmapFont fonte = recursos.getFonteTexto();
+        for (int[] casa : missao.getAvisosDeMeteoro()) {
+            float x = telaX(mapa, casa[0], lado);
+            float y = telaY(mapa, casa[1], lado);
+            batch.setColor(1f, 0.15f, 0.1f, pulso);
+            batch.draw(recursos.getCirculo(), x + lado * 0.1f, y + lado * 0.1f, lado * 0.8f, lado * 0.8f);
+            Color corDaFonte = new Color(fonte.getColor());
+            fonte.setColor(Color.WHITE);
+            fonte.draw(batch, "!", x, y + lado * 0.5f + fonte.getCapHeight() / 2, lado, Align.center, false);
+            fonte.setColor(corDaFonte);
+        }
+        batch.setColor(original);
     }
 
     /** O valor da disciplina escrito na etiqueta do livro. */

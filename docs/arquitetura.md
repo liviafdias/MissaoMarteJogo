@@ -953,3 +953,58 @@ Pedido da Lívia: a nave com fogo no propulsor e cada vez mais "batida" a cada d
 | **Onde fica a decisão** | `AparenciaDaNave` (nova, sem libGDX): `nivelDeDano(vidas, vidasIniciais)` e `quadroDaChama(tempo)`. A `TelaPartida` só desenha |
 
 **Nenhuma regra mudou:** é só apresentação. Testes novos em `AparenciaDaNaveTest` (níveis de dano com 3 e com 5 vidas, ciclo dos quadros). Total: **143 testes**.
+
+### 16.12 Época de avaliação e Semana de provas (fase_07.6)
+
+Pedido da Lívia (lista de propostas da fase 7): inimigos que perseguem a nave, como no Pac-Man, e uma chuva de meteoros. A adaptação ao tema UNIFOR, com os nomes "Época de avaliação" e "Semana de provas", foi uma sugestão minha que ela aceitou.
+
+**Regras**
+
+| Desafio | Como funciona | A partir de |
+|---|---|---|
+| **Época de avaliação** (`Perseguidor`, caneta vermelha, símbolo `E`) | A cada **3 turnos** anda **1 casa** pelo caminho mais curto até a nave (busca em largura no mapa toroidal, contornando pendências e usando o atalho pela borda). Nos outros turnos fica parado | 4º semestre (1 caneta; 2 no 8º) |
+| **Semana de provas** (meteoros) | No fim de cada turno, **N casas** a até 3 de distância da nave são marcadas com um **"!"** vermelho pulsando. No turno seguinte essas casas são atingidas: se a nave estiver numa delas, ganha **uma falta** | 6º semestre (1 casa por turno; 2 no 8º) |
+
+**Proteções para o jogo ser justo** (decisões minhas, para cumprir o pedido da Lívia de "não quero níveis impossíveis")
+
+- Um "!" nunca cai na casa onde a nave está, no Campus, num livro ou numa pendência. Por isso parar para pegar um livro é sempre seguro, e é sempre possível escapar.
+- Depois de pegar a nave, a caneta recua para pelo menos 4 casas de distância e recomeça a contagem dos 3 turnos. Isso evita perder várias faltas seguidas.
+- No Campus a nave está a salvo: a caneta não entra lá.
+- **No máximo uma falta por turno**, mesmo que a nave bata e seja atingida ao mesmo tempo.
+- Os desafios novos são anunciados na tela do semestre, antes de decolar.
+
+**Onde fica cada coisa** (as camadas continuam as mesmas)
+
+| Classe | Papel |
+|---|---|
+| `Inimigo` | Ganhou dois "ganchos": `moverNa(missao, random)` (o padrão é andar ao acaso) e `aposColidir(missao, random)` (o padrão é não fazer nada) |
+| `Perseguidor extends ProvaSurpresa` | Sobrescreve os dois ganchos: persegue a cada 3 turnos e recua depois da colisão |
+| `Missao` | Calcula o caminho (`aproximarDaNave`), recua o inimigo (`realocarLongeDaNave`), cuida dos avisos (`anunciarMeteoros` e `resolverMeteoros`) e chama `aposColisao` |
+| `Partida` | Define a ordem do turno: nave → inimigos → meteoros → colisão (uma falta) → novos avisos. Gera o evento `ATINGIDA_NA_SEMANA_DE_PROVAS` |
+| `Semestre` / `GradeDoCurso` | Duas colunas novas, `perseguidores` e `meteoros` |
+| `GeradorDeMissao` | Os primeiros inimigos do semestre são perseguidores. Também define os meteoros por turno |
+| `TelaPartida` / `MensagensDoTurno` / `TelaObjetivoDoSemestre` | Só mostram: os "!" vêm de `getAvisosDeMeteoro()`, as mensagens vêm do evento e a imagem é o `perseguidor.png` (gerada pelo `GeradorDeAssets`) |
+
+Assim, a `Missao` não precisa saber que tipo de inimigo está movendo: cada inimigo decide como anda (polimorfismo; veja SOLID/GRASP).
+
+**Ajuste por simulação** (400 partidas por semestre, com um robô que busca o livro mais próximo)
+
+| Semestre | Robô "cego" (ignora inimigos e "!") | Robô "realista" (desvia de "!" e da casa do inimigo) | Robô "atento" (também não fica colado em inimigos) |
+|---|---|---|---|
+| 4º | 95% | 96% | 88% |
+| 5º | 90% | 91% | 81% |
+| 6º | 46% | 83% | 93% |
+| 7º | 38% | 86% | 94% |
+| 8º | 10% | 68% | 90% |
+
+- O robô "atento" perde só por créditos: cauteloso demais, ele dá voltas maiores. Um jogador humano fica entre o "realista" e o "atento".
+- A primeira versão tinha a caneta andando a cada 2 turnos. Com isso o 7º e o 8º ficavam difíceis demais, e por isso a perseguição passou para **a cada 3 turnos**.
+- Quem ignora os avisos perde no 6º em diante. Esse é o objetivo: os desafios exigem atenção, mas nenhum nível é impossível.
+- Testei também o 8º com 1 meteoro em vez de 2. O ganho foi pequeno (de 68% para 73%), porque o que pesa mais são as 2 canetas, então mantive 2.
+
+**Testes novos (152 no total):**
+
+- `PerseguidorTest`: anda a cada 3 turnos pelo caminho mais curto, usa a borda, contorna pendências, não entra no Campus e recua depois de colidir.
+- `SemanaDeProvasTest`: os avisos são justos, entrar num "!" é uma falta, a casa do livro e o embarque são seguros, sem meteoros não há aviso, e há uma falta só por turno.
+- `GradeDoCursoTest` e `GeradorDeSemestreTest`: as colunas novas nunca diminuem, as canetas aparecem a partir do 4º e os meteoros a partir do 6º, e o gerador respeita a tabela.
+- `MensagensDaGraduacaoTest`: a mensagem própria da Semana de provas.

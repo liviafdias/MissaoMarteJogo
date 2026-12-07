@@ -6,7 +6,8 @@ import java.util.List;
  * A grade da "Graduação em Marte": os 8 semestres e as 6 disciplinas.
  *
  * A dificuldade cresce pelos dados (capacidade menor, mais inimigos, menos
- * combustível), não por regras novas: ajustar o equilíbrio do jogo é mudar
+ * combustível e, na fase 7.6, perseguidores a partir do 4º semestre e a
+ * Semana de provas a partir do 6º), não por regras novas: ajustar o equilíbrio do jogo é mudar
  * esta tabela. Viabilidade verificada por simulação na fase_07.1.
  */
 public final class GradeDoCurso {
@@ -16,15 +17,15 @@ public final class GradeDoCurso {
             "Algoritmos", "Cálculo", "Física", "Lógica", "Programação", "Banco de Dados");
 
     private static final List<Semestre> SEMESTRES = List.of(
-            //            nº  livro  capacidade  inimigos  combustível(s)
-            new Semestre(1,  10,     4,          0,        85),
-            new Semestre(2,  10,     4,          1,        75),
-            new Semestre(3,  15,     3,          1,        70),
-            new Semestre(4,  15,     3,          2,        65),
-            new Semestre(5,  20,     2,          2,        65),
-            new Semestre(6,  20,     2,          3,        60),
-            new Semestre(7,  25,     2,          3,        55),
-            new Semestre(8,  25,     2,          4,        50));
+            //            nº  livro  capac.  inimigos  comb.(s)  perseguidores  meteoros/turno
+            new Semestre(1,  10,     4,      0,        85,       0,             0),
+            new Semestre(2,  10,     4,      1,        75,       0,             0),
+            new Semestre(3,  15,     3,      1,        70,       0,             0),
+            new Semestre(4,  15,     3,      2,        65,       1,             0),
+            new Semestre(5,  20,     2,      2,        65,       1,             0),
+            new Semestre(6,  20,     2,      3,        60,       1,             1),
+            new Semestre(7,  25,     2,      3,        55,       1,             1),
+            new Semestre(8,  25,     2,      4,        50,       2,             2));
 
     private GradeDoCurso() {
     }
