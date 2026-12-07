@@ -7,6 +7,9 @@
     <!-- Necessária para falar com o servidor (conta online, ranking global, histórico) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Fase 7.4: vibrar nas colisões (pode ser desligado em Opções) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"

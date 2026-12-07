@@ -257,7 +257,9 @@ public class TelaConta extends TelaBase {
                     0, ALTURA - 240, LARGURA, Align.center, false);
             recursos.getFontePequena().draw(batch, "Servidor: " + jogo.getEnderecoDoServidor(),
                     0, ALTURA - 290, LARGURA, Align.center, false);
-            recursos.getFontePequena().draw(batch, "(ou aperte ENTER)", 0, 285, LARGURA, Align.center, false);
+            if (!telaDeToque()) {
+                recursos.getFontePequena().draw(batch, "(ou aperte ENTER)", 0, 285, LARGURA, Align.center, false);
+            }
         } else {
             float y = ALTURA - 200;
             for (int i = 0; i <= CAMPO_SENHA; i++) {
@@ -281,9 +283,14 @@ public class TelaConta extends TelaBase {
         recursos.getFonteTexto().draw(batch, aviso, 40, 150, LARGURA - 80, Align.center, true);
         recursos.getFonteTexto().setColor(corOriginal);
 
-        String ajuda = conta().conectado()
-                ? "ESC volta ao menu"
-                : "Toque num campo para digitar  |  TAB/setas mudam o campo  |  ENTER confirma";
+        String ajuda;
+        if (telaDeToque()) { // no celular, sem dicas de teclado
+            ajuda = conta().conectado() ? "" : "Toque num campo para digitar";
+        } else {
+            ajuda = conta().conectado()
+                    ? "ESC volta ao menu"
+                    : "Clique num campo ou use TAB/setas  |  ENTER confirma  |  ESC volta";
+        }
         recursos.getFontePequena().draw(batch, ajuda, 0, ALTURA - 142, LARGURA, Align.center, false);
         batch.end();
     }

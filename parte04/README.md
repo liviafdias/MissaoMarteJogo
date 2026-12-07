@@ -57,7 +57,7 @@ Ao rodar `desktop:run`, o terminal mostra as chamadas do **ciclo de vida** com a
 
 | Tela | No celular (toque) | No computador |
 |---|---|---|
-| Menu | Botões das 7 opções; Sim/Não nas confirmações | Número da opção, ou clique |
+| Menu | Botões das 10 opções; Sim/Não nas confirmações | Número da opção (0 = Sair), ou clique |
 | Nova missão | Nome pelo teclado virtual (abre sozinho); botões Voltar, -, +, Fácil/Médio/Difícil, Avançar, Decolar | Teclado como antes, ou clique |
 | Partida | **Direcional** no painel (fase 7.3): segure o dedo numa direção e a nave anda casa por casa; ela para ao bater, ao chegar num livro (se couber) ou ao entregar no Campus, e para continuar basta soltar e tocar de novo. Ao lado: **Pegar** (embarcar) e **Sair** (abandonar; pede um 2º toque) | WASD/setas (segurar também repete), C/espaço, ESC/Q |
 | Conta online | Tocar num campo abre o teclado virtual; botões Entrar, Criar conta, Sair da conta, Voltar | TAB/setas/ENTER, ou clique |
@@ -98,7 +98,7 @@ As capturas de tela do teste ficam em `docs/evidencias/android/`. A tabela abaix
 | **Endereço do servidor** | No emulador o padrão `http://10.0.2.2:8080` funciona. Num celular físico é preciso digitar o IP do computador na tela Conta online, e os dois precisam estar na mesma rede |
 | **Login a cada abertura** | O token fica só na memória (por segurança). Se o Android encerrar o app, é preciso entrar de novo. O ranking local não se perde, porque é gravado na hora em que muda |
 | **Versão mínima** | Android 8.0 (API 26) ou mais novo |
-| **Dicas de teclado no celular** | Algumas telas ainda mostram dicas como "ESC volta ao menu" ou "(ou aperte ENTER)" também no Android, onde não há essas teclas. Os botões de toque correspondentes estão presentes; é só texto a mais |
+| ~~Dicas de teclado no celular~~ | **Resolvida na fase 7.4:** no celular, as telas mostram só dicas de toque |
 | **Teclado virtual** | Para digitar o nome e os dados da conta é usado o teclado do sistema. O texto aparece no campo do jogo, e não numa caixa nativa do Android |
 
 ### Problemas conhecidos e soluções
@@ -128,7 +128,7 @@ A Unifor abriu um campus em Marte, e a piloto-estudante precisa concluir os **8 
 | 5º / 6º | 20 | 2 | 2 / 3 | 65 s / 60 s |
 | 7º / 8º | 25 | 2 | 3 / 4 | 55 s / 50 s |
 
-No menu: **2** ranking local; **3** ranking global; **4** meu histórico; **5** conta online; **6** apaga o ranking local (pede confirmação S/N); **7** ou **ESC** sai (pede confirmação S/N).
+No menu: **1** jogar; **2** história; **3** controles; **4** opções (sons, música de fundo e vibração); **5** ranking local; **6** ranking global; **7** meu histórico; **8** conta online; **9** apaga o ranking local (pede confirmação S/N); **0** ou **ESC** sai (pede confirmação S/N).
 
 ## Jogando online
 

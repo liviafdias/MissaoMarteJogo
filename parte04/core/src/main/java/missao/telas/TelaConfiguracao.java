@@ -185,8 +185,10 @@ public class TelaConfiguracao extends TelaBase {
 
         recursos.getFontePequena().draw(batch, instrucao(), 0, 170, LARGURA, Align.center, false);
         desenharBotoes(batch);
-        recursos.getFontePequena().draw(batch, "ENTER avança  |  BACKSPACE volta  |  ESC cancela",
-                0, 50, LARGURA, Align.center, false);
+        if (!telaDeToque()) { // no celular, os botões já dizem o que fazer
+            recursos.getFontePequena().draw(batch, "ENTER avança  |  BACKSPACE volta  |  ESC cancela",
+                    0, 50, LARGURA, Align.center, false);
+        }
         batch.end();
     }
 
@@ -203,6 +205,7 @@ public class TelaConfiguracao extends TelaBase {
         if (passo == Passo.NOME) {
             return "Digite o nome (até " + TAMANHO_MAXIMO_NOME + " letras). Sem nome = Piloto Anônimo.";
         }
-        return "Escolha o modo (setas, C ou T) e comece o 1º semestre.";
+        return telaDeToque() ? "Escolha o modo e comece o 1º semestre."
+                : "Escolha o modo (setas, C ou T) e comece o 1º semestre.";
     }
 }

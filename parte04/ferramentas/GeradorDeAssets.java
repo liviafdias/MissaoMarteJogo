@@ -56,6 +56,7 @@ public class GeradorDeAssets {
         wav(sons, "limite.wav", tom(0.12, 140, 110, 0.5));
         wav(sons, "vitoria.wav", juntar(tom(0.14, 523, 523, 0.5), tom(0.14, 659, 659, 0.5),
                 tom(0.14, 784, 784, 0.5), tom(0.35, 1046, 1046, 0.5)));
+        wav(sons, "musica.wav", musica()); // fase 7.4: trilha de fundo em loop (16 s)
         wav(sons, "derrota.wav", juntar(tom(0.2, 440, 415, 0.5), tom(0.2, 392, 370, 0.5), tom(0.45, 330, 260, 0.5)));
 
         System.out.println("Assets gerados em assets/imagens e assets/sons");
@@ -297,6 +298,48 @@ public class GeradorDeAssets {
     }
 
     /** Ruído que vai ficando grave e some: som de impacto. */
+    /**
+     * Trilha de fundo própria (fase 7.4): 8 compassos em lá menor, 120 bpm, em
+     * loop. Baixo em onda triangular e melodia suave em onda senoidal com um
+     * pouco de harmônico, no clima de "fliperama espacial". Gerada aqui, sem
+     * arquivo de terceiros.
+     */
+    private static short[] musica() {
+        double batida = 0.5; // 120 bpm
+        // acordes por compasso: Am, F, C, G, Am, F, G, E (fundamental em Hz)
+        double[] baixo = { 110.00, 87.31, 130.81, 98.00, 110.00, 87.31, 98.00, 82.41 };
+        // melodia: 4 notas (semínimas) por compasso; 0 = pausa
+        double[][] melodia = {
+            { 440.00, 523.25, 659.25, 523.25 }, { 440.00, 523.25, 698.46, 659.25 },
+            { 523.25, 659.25, 783.99, 659.25 }, { 587.33, 493.88, 392.00, 493.88 },
+            { 440.00, 523.25, 659.25, 880.00 }, { 698.46, 659.25, 523.25, 440.00 },
+            { 493.88, 587.33, 783.99, 587.33 }, { 659.25, 0, 622.25, 0 } };
+        int porBatida = (int) (batida * TAXA);
+        short[] saida = new short[porBatida * 4 * baixo.length];
+        for (int compasso = 0; compasso < baixo.length; compasso++) {
+            for (int b = 0; b < 4; b++) {
+                double notaMelodia = melodia[compasso][b];
+                // baixo nas batidas 1 e 3, uma oitava acima nas batidas 2 e 4
+                double notaBaixo = baixo[compasso] * (b % 2 == 0 ? 1 : 2);
+                for (int i = 0; i < porBatida; i++) {
+                    double t = (double) i / TAXA;
+                    double progresso = (double) i / porBatida;
+                    double envBaixo = Math.min(1, i / (TAXA * 0.01)) * Math.pow(1 - progresso, 1.5);
+                    double fase = (t * notaBaixo) % 1.0;
+                    double triangulo = 4 * Math.abs(fase - 0.5) - 1;
+                    double amostra = 0.22 * envBaixo * triangulo;
+                    if (notaMelodia > 0) {
+                        double envMelodia = Math.min(1, i / (TAXA * 0.01)) * Math.pow(1 - progresso, 0.8);
+                        amostra += 0.16 * envMelodia * (Math.sin(2 * Math.PI * notaMelodia * t)
+                                + 0.3 * Math.sin(4 * Math.PI * notaMelodia * t));
+                    }
+                    saida[(compasso * 4 + b) * porBatida + i] = (short) (Math.max(-1, Math.min(1, amostra)) * 32767 * 0.8);
+                }
+            }
+        }
+        return saida;
+    }
+
     private static short[] ruido(double segundos, double volume) {
         int n = (int) (segundos * TAXA);
         short[] amostras = new short[n];

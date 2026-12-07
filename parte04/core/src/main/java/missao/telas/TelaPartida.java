@@ -282,6 +282,7 @@ public class TelaPartida extends TelaBase {
             recursos.tocar(som);
         }
         if (resultado.contem(Evento.COLISAO)) {
+            jogo.vibrar(150); // fase 7.4: só vibra no Android e se a opção estiver ligada
             flash = DURACAO_FLASH;
         }
         if (resultado.contem(Evento.DESEMBARCOU)) {
@@ -550,7 +551,7 @@ public class TelaPartida extends TelaBase {
 
         pequena.draw(batch, "WASD/setas: mover", PAINEL_X, 80);
         pequena.draw(batch, "C/espaço: embarcar", PAINEL_X, 60);
-        pequena.draw(batch, "ESC/Q: abandonar", PAINEL_X, 40);
+        pequena.draw(batch, "ESC/Q: abandonar", PAINEL_X, 40); // só no computador (no celular há o botão Sair)
     }
 
     private void desenharPausa(SpriteBatch batch) {

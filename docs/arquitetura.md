@@ -923,3 +923,20 @@ Pedido da Lívia: no celular, segurar uma direção para a nave andar várias ca
 **Testes novos:** `RepeticaoDeMovimentoTest` (passo imediato, repetição, mudança de direção, freio), `DirecionalDeToqueTest` (4 direções, zona morta, arrastar para fora) e um caso novo no `TecladoGraficoTest`. Total: **137 testes**.
 
 **Pontos de extensão usados:** o `ResultadoTurno` (o freio reage aos eventos `COLISAO` e `DESEMBARCOU`, sem a tela conhecer as regras) e a separação "tecla/toque → `Comando` → `Partida`", que vem da parte 02.
+
+### 16.10 Menu: História, Controles e Opções (fase_07.4)
+
+Pedido da Lívia: explicar o contexto do jogo e os controles, e permitir ligar e desligar sons, música e vibração.
+
+| O que | Como |
+|---|---|
+| **Menu com 10 opções** | 1 Jogar, 2 História, 3 Controles, 4 Opções, 5 Ranking local, 6 Ranking global, 7 Meu histórico, 8 Conta online, 9 Apagar ranking, 0 Sair. Duas colunas de 5 botões; teclado e toque chegam ao mesmo método `escolher` |
+| **História e Controles** | Uma só tela de leitura, `TelaDeTexto`, com dois "construtores nomeados": `historia(...)` e `controles(...)`. Os Controles mostram o toque no celular e o teclado no computador |
+| **Opções** | `TelaOpcoes`, com três botões (ou as teclas 1, 2 e 3) que ligam e desligam na hora |
+| **Onde ficam as opções** | `OpcoesDoJogo` (só os valores, sem libGDX, testada). O `JogoMissaoMarte` grava nas preferências do libGDX, como o endereço do servidor, e aplica nos `Recursos` |
+| **Sons** | `Recursos.tocar` respeita a opção |
+| **Música de fundo** | `musica.wav`, 16 s em loop, **gerada pelo `GeradorDeAssets`** (sem arquivo de terceiros): baixo em onda triangular e melodia senoidal, em lá menor, a 120 bpm. É tocada como `Music` (lida aos poucos) com volume 0,5. No Android, o próprio libGDX pausa a música quando o app vai para segundo plano |
+| **Vibração** | `JogoMissaoMarte.vibrar(...)` nas colisões, só com a opção ligada. No Android exige a permissão `VIBRATE` (declarada no manifesto); no computador não faz nada |
+| **Dicas de teclado** | Nas telas de Configuração, Conta, Menu e Opções, as dicas de teclado só aparecem no computador; no celular aparecem dicas de toque. Isso resolve a limitação registrada na validação da MM-12 |
+
+**Testes:** `OpcoesDoJogoTest` (padrão tudo ligado, cada opção independente, rótulos). Total: **140 testes**. As telas são só apresentação e foram conferidas jogando.

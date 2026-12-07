@@ -14,20 +14,25 @@ import com.badlogic.gdx.utils.Align;
  *
  * Sprint 4: as opções viraram botões (toque ou clique). O número da opção
  * continua funcionando no teclado; os dois caminhos chegam ao mesmo método.
+ * Fase 7.4: História, Controles e Opções (10 opções; a tecla 0 é Sair).
  */
 public class TelaMenu extends TelaBase {
 
     private static final String[] OPCOES = {
         "1  Jogar",
-        "2  Ranking local",
-        "3  Ranking global",
-        "4  Meu histórico",
-        "5  Conta online",
-        "6  Apagar ranking",
-        "7  Sair"
+        "2  História",
+        "3  Controles",
+        "4  Opções",
+        "5  Ranking local",
+        "6  Ranking global",
+        "7  Meu histórico",
+        "8  Conta online",
+        "9  Apagar ranking",
+        "0  Sair"
     };
+    private static final int SAIR = 10;
     private static final float LARGURA_BOTAO = 360;
-    private static final float ALTURA_BOTAO = 62;
+    private static final float ALTURA_BOTAO = 56;
 
     /** Pergunta de confirmação em aberto, se houver. */
     private enum Pergunta { NENHUMA, APAGAR_RANKING, SAIR }
@@ -44,7 +49,7 @@ public class TelaMenu extends TelaBase {
         Gdx.app.log(JogoMissaoMarte.ETIQUETA, "TelaMenu.show()");
     }
 
-    /** Remonta os botões conforme o estado: as 7 opções, ou Sim/Não durante uma pergunta. */
+    /** Remonta os botões conforme o estado: as 10 opções, ou Sim/Não durante uma pergunta. */
     private void montarBotoes() {
         botoes.limpar();
         if (pergunta != Pergunta.NENHUMA) {
@@ -53,11 +58,11 @@ public class TelaMenu extends TelaBase {
             return;
         }
         for (int i = 0; i < OPCOES.length; i++) {
-            int coluna = i / 4;
-            int linha = i % 4;
+            int coluna = i / 5;
+            int linha = i % 5;
             float x = coluna == 0 ? 110 : 490;
-            float y = 405 - linha * (ALTURA_BOTAO + 13);
-            botoes.adicionar(String.valueOf(i + 1), OPCOES[i], x, y, LARGURA_BOTAO, ALTURA_BOTAO, i == 6);
+            float y = 410 - linha * (ALTURA_BOTAO + 10);
+            botoes.adicionar(String.valueOf(i + 1), OPCOES[i], x, y, LARGURA_BOTAO, ALTURA_BOTAO, i == 0);
         }
     }
 
@@ -69,20 +74,18 @@ public class TelaMenu extends TelaBase {
             tratarConfirmacao(tocado);
             return;
         }
-        if (apertou(Input.Keys.NUM_1, Input.Keys.NUMPAD_1) || "1".equals(tocado)) {
-            escolher(1);
-        } else if (apertou(Input.Keys.NUM_2, Input.Keys.NUMPAD_2) || "2".equals(tocado)) {
-            escolher(2);
-        } else if (apertou(Input.Keys.NUM_3, Input.Keys.NUMPAD_3) || "3".equals(tocado)) {
-            escolher(3);
-        } else if (apertou(Input.Keys.NUM_4, Input.Keys.NUMPAD_4) || "4".equals(tocado)) {
-            escolher(4);
-        } else if (apertou(Input.Keys.NUM_5, Input.Keys.NUMPAD_5) || "5".equals(tocado)) {
-            escolher(5);
-        } else if (apertou(Input.Keys.NUM_6, Input.Keys.NUMPAD_6) || "6".equals(tocado)) {
-            escolher(6);
-        } else if (apertou(Input.Keys.NUM_7, Input.Keys.NUMPAD_7, Input.Keys.ESCAPE) || "7".equals(tocado)) {
-            escolher(7);
+        int[][] teclas = {
+            { Input.Keys.NUM_1, Input.Keys.NUMPAD_1 }, { Input.Keys.NUM_2, Input.Keys.NUMPAD_2 },
+            { Input.Keys.NUM_3, Input.Keys.NUMPAD_3 }, { Input.Keys.NUM_4, Input.Keys.NUMPAD_4 },
+            { Input.Keys.NUM_5, Input.Keys.NUMPAD_5 }, { Input.Keys.NUM_6, Input.Keys.NUMPAD_6 },
+            { Input.Keys.NUM_7, Input.Keys.NUMPAD_7 }, { Input.Keys.NUM_8, Input.Keys.NUMPAD_8 },
+            { Input.Keys.NUM_9, Input.Keys.NUMPAD_9 }, { Input.Keys.NUM_0, Input.Keys.NUMPAD_0, Input.Keys.ESCAPE },
+        };
+        for (int opcao = 1; opcao <= OPCOES.length; opcao++) {
+            if (apertou(teclas[opcao - 1]) || String.valueOf(opcao).equals(tocado)) {
+                escolher(opcao);
+                return;
+            }
         }
     }
 
@@ -93,18 +96,27 @@ public class TelaMenu extends TelaBase {
                 jogo.trocarTela(new TelaConfiguracao(jogo));
                 break;
             case 2:
-                jogo.trocarTela(new TelaRanking(jogo));
+                jogo.trocarTela(TelaDeTexto.historia(jogo));
                 break;
             case 3:
-                jogo.trocarTela(new TelaRankingGlobal(jogo));
+                jogo.trocarTela(TelaDeTexto.controles(jogo, telaDeToque()));
                 break;
             case 4:
-                jogo.trocarTela(new TelaHistorico(jogo));
+                jogo.trocarTela(new TelaOpcoes(jogo));
                 break;
             case 5:
-                jogo.trocarTela(new TelaConta(jogo));
+                jogo.trocarTela(new TelaRanking(jogo));
                 break;
             case 6:
+                jogo.trocarTela(new TelaRankingGlobal(jogo));
+                break;
+            case 7:
+                jogo.trocarTela(new TelaHistorico(jogo));
+                break;
+            case 8:
+                jogo.trocarTela(new TelaConta(jogo));
+                break;
+            case 9:
                 pergunta = Pergunta.APAGAR_RANKING;
                 break;
             default:
@@ -159,9 +171,9 @@ public class TelaMenu extends TelaBase {
             rodape = aviso;
         }
         if (pergunta == Pergunta.NENHUMA) {
-            recursos.getFonteTexto().draw(batch, rodape, 0, 150, LARGURA, Align.center, false);
-            recursos.getFontePequena().draw(batch, "Toque numa opção ou pressione o número  |  ESC sai",
-                    0, 40, LARGURA, Align.center, false);
+            recursos.getFonteTexto().draw(batch, rodape, 0, 135, LARGURA, Align.center, false);
+            String dica = telaDeToque() ? "Toque numa opção" : "Pressione o número da opção (ou clique)  |  ESC sai";
+            recursos.getFontePequena().draw(batch, dica, 0, 40, LARGURA, Align.center, false);
         } else {
             recursos.getFonteTexto().draw(batch, rodape, 0, 160, LARGURA, Align.center, false);
             desenharBotoes(batch);

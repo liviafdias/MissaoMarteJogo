@@ -40,6 +40,9 @@ public class JogoMissaoMarte extends Game {
     private static final String ARQUIVO_RANKING = "ranking.json";
     private static final String PREFERENCIAS = "missao-marte-unifor";
     private static final String CHAVE_SERVIDOR = "servidor";
+    private static final String CHAVE_SONS = "sons";
+    private static final String CHAVE_MUSICA = "musica";
+    private static final String CHAVE_VIBRACAO = "vibracao";
 
     private Recursos recursos;
     private Ranking ranking;
@@ -49,6 +52,7 @@ public class JogoMissaoMarte extends Game {
     private boolean primeiroQuadro = true;
 
     private final ContaOnline conta = new ContaOnline();
+    private OpcoesDoJogo opcoes = OpcoesDoJogo.padrao();
     private Preferences preferencias;
     private String enderecoDoServidor;
     private ServicoOnline servicoOnline;
@@ -86,6 +90,9 @@ public class JogoMissaoMarte extends Game {
         // O endereço do servidor fica nas preferências do libGDX (arquivo do usuário, fora do projeto).
         // Na primeira vez, usa o padrão indicado pelo lançador da plataforma.
         preferencias = Gdx.app.getPreferences(PREFERENCIAS);
+        opcoes = new OpcoesDoJogo(preferencias.getBoolean(CHAVE_SONS, true),
+                preferencias.getBoolean(CHAVE_MUSICA, true), preferencias.getBoolean(CHAVE_VIBRACAO, true));
+        aplicarOpcoes();
         String salvo = preferencias.getString(CHAVE_SERVIDOR, servidorPadrao);
         try {
             usarServidor(EnderecoDoServidor.normalizar(salvo));
@@ -172,6 +179,27 @@ public class JogoMissaoMarte extends Game {
 
     public Clock getRelogio() {
         return relogio;
+    }
+
+    public OpcoesDoJogo getOpcoes() {
+        return opcoes;
+    }
+
+    /** Aplica as opções (sons e música) e grava nas preferências para a próxima vez. */
+    public void aplicarOpcoes() {
+        recursos.setSonsLigados(opcoes.sons());
+        recursos.setMusicaLigada(opcoes.musica());
+        preferencias.putBoolean(CHAVE_SONS, opcoes.sons());
+        preferencias.putBoolean(CHAVE_MUSICA, opcoes.musica());
+        preferencias.putBoolean(CHAVE_VIBRACAO, opcoes.vibracao());
+        preferencias.flush();
+    }
+
+    /** Vibra o aparelho (só no Android; no computador não faz nada), se a opção estiver ligada. */
+    public void vibrar(int milissegundos) {
+        if (opcoes.vibracao()) {
+            Gdx.input.vibrate(milissegundos);
+        }
     }
 
     public ContaOnline getConta() {

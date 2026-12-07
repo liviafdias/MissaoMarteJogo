@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -43,6 +44,8 @@ public class Recursos implements Disposable {
     /** Textura de 1x1 pixel branco, usada para retângulos coloridos (painel, efeitos). */
     private final Texture pixel;
     /** Fase 7.3: círculo branco (base do direcional) e seta (as 4 direções), pintados com a cor do batch. */
+    private Music musica;
+    private boolean sonsLigados = true;
     private Texture circulo;
     private TextureRegion seta;
     private Texture texturaDaSeta;
@@ -103,6 +106,10 @@ public class Recursos implements Disposable {
         for (Som som : Som.values()) {
             sons.put(som, Gdx.audio.newSound(Gdx.files.internal("sons/" + som.getArquivo())));
         }
+        // Música de fundo: Music lê o arquivo aos poucos (streaming), adequado para trilhas longas
+        musica = Gdx.audio.newMusic(Gdx.files.internal("sons/musica.wav"));
+        musica.setLooping(true);
+        musica.setVolume(0.5f);
     }
 
     private static BitmapFont gerar(FreeTypeFontGenerator gerador, int tamanho) {
@@ -169,7 +176,23 @@ public class Recursos implements Disposable {
     }
 
     public void tocar(Som som) {
-        sons.get(som).play(0.6f);
+        if (sonsLigados) {
+            sons.get(som).play(0.6f);
+        }
+    }
+
+    /** Fase 7.4: liga ou desliga os efeitos sonoros (opção do jogador). */
+    public void setSonsLigados(boolean ligados) {
+        this.sonsLigados = ligados;
+    }
+
+    /** Fase 7.4: toca ou para a música de fundo (em loop). */
+    public void setMusicaLigada(boolean ligada) {
+        if (ligada && !musica.isPlaying()) {
+            musica.play();
+        } else if (!ligada && musica.isPlaying()) {
+            musica.stop();
+        }
     }
 
     @Override
@@ -186,6 +209,7 @@ public class Recursos implements Disposable {
         vida.dispose();
         pixel.dispose();
         circulo.dispose();
+        musica.dispose();
         texturaDaSeta.dispose();
         for (Sound som : sons.values()) {
             som.dispose();
