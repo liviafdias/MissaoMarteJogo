@@ -5,7 +5,6 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -39,28 +38,39 @@ public class GeradorDeAssets {
         imagens.mkdirs();
         sons.mkdirs();
 
-        salvar(nave(), imagens, "nave.png");
+        // Graduação em Marte: pixel art 16 x 16 (o jogo amplia sem suavizar)
+        salvar(pxNave(), imagens, "nave.png");
+        salvar(pxNave(), imagens, "nave_dano0.png");
+        salvar(pxNaveDano1(), imagens, "nave_dano1.png");
+        salvar(pxNaveDano2(), imagens, "nave_dano2.png");
+        salvar(pxChama0(), imagens, "chama0.png");
+        salvar(pxChama1(), imagens, "chama1.png");
+        salvar(pxChama2(), imagens, "chama2.png");
+        salvar(pxLivro(), imagens, "livro.png");                   // disciplina (o valor é escrito por cima no jogo)
+        salvar(pxPrazo(), imagens, "prazo.png");                   // Prazo de entrega (persegue)
+        salvar(pxProcrastinacao(), imagens, "procrastinacao.png"); // Procrastinação (vagueia)
+        salvar(pxPendencia(), imagens, "pendencia.png");           // Pendência (obstáculo)
+        salvar(pxCafe(), imagens, "cafe.png");                     // Café (devolve 1 falta)
+        salvar(pxPlataforma(), imagens, "plataforma.png");         // Campus
+        salvar(pxTerreno(), imagens, "terreno.png");
+        salvar(pxVida(), imagens, "vida.png");                     // falta (coração)
+        salvar(pxProva(), imagens, "prova.png");                   // aviso da Semana de provas
+        salvar(pxCredito(), imagens, "credito.png");
+        salvar(pxCombustivel(), imagens, "combustivel.png");
+        salvar(pxCapelo(), imagens, "capelo.png");                 // Formatura
+        salvar(pxAmpulheta(), imagens, "ampulheta.png");           // tempo de jogo
+        salvar(pxCerto(), imagens, "certo.png");                   // semestre concluído
+        salvar(fundo(), imagens, "fundo.png");                     // céu e horizonte de Marte (fundo das telas)
+        for (String icone : new String[] {"historia", "controles", "opcoes", "ranking", "global", "historico",
+                "conta", "apagar", "sair", "volume", "menu"}) {
+            salvar(icone(icone), imagens, "icone_" + icone + ".png"); // ícones do menu
+        }
+        // Modos antigos (parte 01 a 03): desenho com Java 2D, mantido como estava
         salvar(pessoa(new Color(240, 200, 40), true, false), imagens, "professor.png");
         salvar(pessoa(new Color(90, 200, 70), false, true), imagens, "engenheiro.png");
         salvar(astronauta(), imagens, "astronauta.png");
         salvar(asteroide(), imagens, "asteroide.png");
         salvar(inimigo(), imagens, "inimigo.png");
-        salvar(plataforma(), imagens, "plataforma.png");
-        salvar(terreno(), imagens, "terreno.png");
-        salvar(coracao(), imagens, "vida.png");
-        salvar(livro(), imagens, "livro.png"); // fase 7: disciplina (o valor é escrito por cima no jogo)
-        // fase 7.5: nave sem chama em 3 estados de dano + 3 quadros da chama animada
-        for (int dano = 0; dano <= 2; dano++) {
-            salvar(naveComDano(dano), imagens, "nave_dano" + dano + ".png");
-        }
-        for (int quadro = 0; quadro < 3; quadro++) {
-            salvar(chama(quadro), imagens, "chama" + quadro + ".png");
-        }
-        // Vilões da Graduação em Marte e o café
-        salvar(prazo(), imagens, "prazo.png");                   // Prazo de entrega (persegue)
-        salvar(procrastinacao(), imagens, "procrastinacao.png"); // Procrastinação (vagueia)
-        salvar(pendencia(), imagens, "pendencia.png");           // Pendência (obstáculo)
-        salvar(cafe(), imagens, "cafe.png");                     // Café (devolve 1 falta)
 
         wav(sons, "mover.wav", tom(0.06, 520, 620, 0.35));
         wav(sons, "embarcar.wav", juntar(tom(0.08, 660, 660, 0.5), tom(0.08, 880, 880, 0.5), tom(0.12, 1320, 1320, 0.45)));
@@ -89,214 +99,10 @@ public class GeradorDeAssets {
         return new BufferedImage(LADO, LADO, BufferedImage.TYPE_INT_ARGB);
     }
 
-    private static BufferedImage nave() {
-        BufferedImage img = nova();
-        Graphics2D g = pincel(img);
-        // chama do propulsor
-        g.setPaint(new GradientPaint(32, 46, new Color(255, 220, 80), 32, 62, new Color(255, 80, 0, 0)));
-        g.fill(new Polygon(new int[] {24, 40, 32}, new int[] {46, 46, 62}, 3));
-        // asas
-        g.setColor(new Color(0, 150, 190));
-        g.fill(new Polygon(new int[] {32, 56, 46, 18, 8}, new int[] {20, 48, 48, 48, 48}, 5));
-        // corpo
-        g.setPaint(new GradientPaint(20, 0, new Color(170, 250, 255), 44, 0, new Color(0, 190, 230)));
-        Path2D corpo = new Path2D.Double();
-        corpo.moveTo(32, 4);
-        corpo.curveTo(44, 16, 44, 36, 40, 50);
-        corpo.lineTo(24, 50);
-        corpo.curveTo(20, 36, 20, 16, 32, 4);
-        g.fill(corpo);
-        // cabine
-        g.setColor(new Color(20, 40, 80));
-        g.fill(new Ellipse2D.Double(27, 18, 10, 13));
-        g.setColor(new Color(255, 255, 255, 160));
-        g.fill(new Ellipse2D.Double(29, 20, 4, 5));
-        g.dispose();
-        return img;
-    }
-
-    /**
-     * Fase 7.5: a mesma nave, sem a chama (que vira animação à parte), com marcas
-     * de dano: 0 = intacta, 1 = arranhada (riscos e um amassado), 2 = muito
-     * danificada (rachaduras, fuligem, ponta da asa quebrada, cabine trincada).
-     */
-    private static BufferedImage naveComDano(int dano) {
-        BufferedImage img = nova();
-        Graphics2D g = pincel(img);
-        // asas (com dano 2, a ponta da asa direita foi arrancada)
-        g.setColor(dano >= 1 ? new Color(0, 125, 160) : new Color(0, 150, 190));
-        if (dano >= 2) {
-            g.fill(new Polygon(new int[] {32, 47, 44, 18, 8}, new int[] {20, 38, 48, 48, 48}, 5));
-        } else {
-            g.fill(new Polygon(new int[] {32, 56, 46, 18, 8}, new int[] {20, 48, 48, 48, 48}, 5));
-        }
-        // corpo
-        Color claro = dano >= 1 ? new Color(150, 220, 230) : new Color(170, 250, 255);
-        Color escuro = dano >= 1 ? new Color(0, 160, 195) : new Color(0, 190, 230);
-        g.setPaint(new GradientPaint(20, 0, claro, 44, 0, escuro));
-        Path2D corpo = new Path2D.Double();
-        corpo.moveTo(32, 4);
-        corpo.curveTo(44, 16, 44, 36, 40, 50);
-        corpo.lineTo(24, 50);
-        corpo.curveTo(20, 36, 20, 16, 32, 4);
-        g.fill(corpo);
-        // cabine
-        g.setColor(new Color(20, 40, 80));
-        g.fill(new Ellipse2D.Double(27, 18, 10, 13));
-        g.setColor(new Color(255, 255, 255, 160));
-        g.fill(new Ellipse2D.Double(29, 20, 4, 5));
-        if (dano >= 1) {
-            g.setStroke(new BasicStroke(1.4f));
-            g.setColor(new Color(40, 50, 60, 200));
-            g.drawLine(25, 34, 30, 40);   // riscos no corpo
-            g.drawLine(36, 28, 39, 33);
-            g.setColor(new Color(60, 70, 80, 170));
-            g.fill(new Ellipse2D.Double(12, 42, 7, 5)); // amassado na asa esquerda
-        }
-        if (dano >= 2) {
-            g.setStroke(new BasicStroke(1.6f));
-            g.setColor(new Color(25, 25, 30, 230));
-            g.drawPolyline(new int[] {33, 30, 34, 31}, new int[] {12, 22, 30, 44}, 4); // rachadura longa
-            g.drawLine(29, 21, 35, 27);   // cabine trincada
-            g.setColor(new Color(30, 30, 30, 150)); // fuligem
-            g.fill(new Ellipse2D.Double(36, 38, 9, 8));
-            g.fill(new Ellipse2D.Double(21, 26, 6, 6));
-            g.setColor(new Color(255, 140, 40, 220)); // faísca na asa quebrada
-            g.fill(new Ellipse2D.Double(44, 37, 4, 4));
-        }
-        g.dispose();
-        return img;
-    }
-
-    /**
-     * Fase 7.5: quadro da chama do propulsor, numa imagem própria (32 x 64) com a
-     * base larga em cima e a ponta embaixo. O jogo a desenha logo atrás da nave,
-     * girando junto com ela; 3 comprimentos alternados dão a animação.
-     */
-    private static BufferedImage chama(int quadro) {
-        BufferedImage img = new BufferedImage(32, 64, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = pincel(img);
-        int[] comprimento = { 52, 63, 42 };
-        int ponta = comprimento[quadro];
-        g.setPaint(new GradientPaint(16, 0, new Color(255, 225, 80), 16, ponta, new Color(255, 60, 0, 0)));
-        g.fill(new Polygon(new int[] {3, 29, 16}, new int[] {0, 0, ponta}, 3));
-        g.setPaint(new GradientPaint(16, 0, new Color(255, 255, 230), 16, ponta * 2 / 3, new Color(255, 190, 60, 0)));
-        g.fill(new Polygon(new int[] {9, 23, 16}, new int[] {0, 0, ponta * 2 / 3}, 3));
-        g.dispose();
-        return img;
-    }
-
     /**
      * Fase 7.6: "Época de avaliação", uma caneta vermelha de correção com olhos
      * bravos, inclinada como quem vem riscar a prova.
      */
-    /** "Prazo de entrega": relógio vermelho com olhos bravos e ponteiros quase na meia-noite. */
-    private static BufferedImage prazo() {
-        BufferedImage img = nova();
-        Graphics2D g = pincel(img);
-        g.setColor(new Color(120, 10, 20));
-        g.fill(new Ellipse2D.Double(8, 4, 16, 14));
-        g.fill(new Ellipse2D.Double(40, 4, 16, 14));
-        g.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawLine(18, 52, 12, 60);
-        g.drawLine(46, 52, 52, 60);
-        g.setPaint(new GradientPaint(0, 8, new Color(250, 70, 60), 0, 58, new Color(160, 15, 25)));
-        g.fill(new Ellipse2D.Double(6, 8, 52, 50));
-        g.setColor(new Color(255, 245, 230));
-        g.fill(new Ellipse2D.Double(12, 14, 40, 38));
-        g.setColor(Color.BLACK);
-        g.fill(new Ellipse2D.Double(21, 24, 6, 7));
-        g.fill(new Ellipse2D.Double(37, 24, 6, 7));
-        g.setStroke(new BasicStroke(2.5f));
-        g.drawLine(18, 20, 28, 24);
-        g.drawLine(46, 20, 36, 24);
-        g.setColor(new Color(200, 0, 0));
-        g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawLine(32, 40, 32, 31);
-        g.drawLine(32, 40, 39, 44);
-        g.dispose();
-        return img;
-    }
-
-    /** "Procrastinação": nuvem sonolenta, de olhos fechados, soltando "z". */
-    private static BufferedImage procrastinacao() {
-        BufferedImage img = nova();
-        Graphics2D g = pincel(img);
-        g.setColor(new Color(150, 140, 190));
-        g.fill(new Ellipse2D.Double(6, 26, 26, 24));
-        g.fill(new Ellipse2D.Double(18, 16, 30, 30));
-        g.fill(new Ellipse2D.Double(34, 26, 24, 24));
-        g.fill(new RoundRectangle2D.Double(10, 36, 46, 18, 16, 16));
-        g.setColor(new Color(205, 198, 235));
-        g.fill(new Ellipse2D.Double(21, 19, 22, 18));
-        g.setColor(new Color(50, 40, 80));
-        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawArc(20, 34, 9, 6, 180, 180);
-        g.drawArc(35, 34, 9, 6, 180, 180);
-        g.fill(new Ellipse2D.Double(29, 42, 7, 6));
-        g.setColor(Color.WHITE);
-        g.setStroke(new BasicStroke(2f));
-        desenharZ(g, 46, 8, 8);
-        desenharZ(g, 54, 1, 6);
-        g.dispose();
-        return img;
-    }
-
-    private static void desenharZ(Graphics2D g, int x, int y, int t) {
-        g.drawLine(x, y, x + t, y);
-        g.drawLine(x + t, y, x, y + t);
-        g.drawLine(x, y + t, x + t, y + t);
-    }
-
-    /** "Pendência": pilha de formulários com um carimbo vermelho. */
-    private static BufferedImage pendencia() {
-        BufferedImage img = nova();
-        Graphics2D g = pincel(img);
-        for (int i = 3; i >= 0; i--) {
-            int d = i * 3;
-            g.setColor(new Color(170, 165, 150));
-            g.fill(new RoundRectangle2D.Double(10 + d, 10 + d, 38, 46, 4, 4));
-            g.setColor(new Color(245, 240, 225));
-            g.fill(new RoundRectangle2D.Double(11 + d, 11 + d, 36, 44, 4, 4));
-        }
-        g.setColor(new Color(120, 120, 140));
-        g.setStroke(new BasicStroke(2f));
-        for (int linha = 0; linha < 5; linha++) {
-            g.drawLine(16, 18 + linha * 7, 40, 18 + linha * 7);
-        }
-        g.rotate(Math.toRadians(-18), 30, 42);
-        g.setColor(new Color(210, 20, 30, 220));
-        g.setStroke(new BasicStroke(3f));
-        g.drawRoundRect(14, 34, 32, 14, 4, 4);
-        g.drawLine(18, 41, 42, 41);
-        g.dispose();
-        return img;
-    }
-
-    /** "Café": xícara fumegante. */
-    private static BufferedImage cafe() {
-        BufferedImage img = nova();
-        Graphics2D g = pincel(img);
-        g.setColor(new Color(255, 255, 255, 200));
-        g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawArc(22, 6, 8, 8, 90, 180);
-        g.drawArc(22, 12, 8, 8, 270, 180);
-        g.drawArc(34, 4, 8, 8, 90, 180);
-        g.drawArc(34, 10, 8, 8, 270, 180);
-        g.setColor(new Color(210, 210, 220));
-        g.fill(new Ellipse2D.Double(6, 50, 52, 10));
-        g.setColor(new Color(245, 245, 250));
-        g.fill(new RoundRectangle2D.Double(12, 24, 34, 30, 12, 12));
-        g.setStroke(new BasicStroke(5f));
-        g.drawArc(40, 30, 14, 14, -90, 180);
-        g.setColor(new Color(110, 60, 30));
-        g.fill(new Ellipse2D.Double(14, 24, 30, 8));
-        g.setColor(new Color(40, 90, 170));
-        g.fillRect(12, 40, 34, 4);
-        g.dispose();
-        return img;
-    }
-
     /** Boneco simples: cabeça e corpo; óculos (professor) ou capacete (engenheiro). */
     private static BufferedImage pessoa(Color cor, boolean oculos, boolean capacete) {
         BufferedImage img = nova();
@@ -390,82 +196,786 @@ public class GeradorDeAssets {
         return img;
     }
 
-    private static BufferedImage plataforma() {
-        BufferedImage img = nova();
-        Graphics2D g = pincel(img);
-        g.setColor(new Color(60, 60, 70));
-        g.fill(new Ellipse2D.Double(4, 4, 56, 56));
-        g.setColor(new Color(245, 150, 30));
-        g.setStroke(new BasicStroke(4f));
-        g.draw(new Ellipse2D.Double(7, 7, 50, 50));
-        g.setStroke(new BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.drawLine(24, 18, 24, 46);
-        g.drawLine(24, 46, 42, 46);
-        g.dispose();
-        return img;
-    }
-
-    /** Livro de capa azul com uma etiqueta clara no centro, onde o jogo escreve o valor. */
-    private static BufferedImage livro() {
-        BufferedImage img = nova();
-        Graphics2D g = pincel(img);
-        // páginas (aparecem à direita e embaixo da capa)
-        g.setColor(new Color(240, 236, 220));
-        g.fill(new RoundRectangle2D.Double(14, 10, 42, 48, 6, 6));
-        // capa
-        g.setColor(new Color(40, 95, 205));
-        g.fill(new RoundRectangle2D.Double(9, 6, 42, 48, 8, 8));
-        // lombada
-        g.setColor(new Color(25, 60, 140));
-        g.fill(new RoundRectangle2D.Double(9, 6, 9, 48, 6, 6));
-        // etiqueta para o valor
-        g.setColor(new Color(255, 248, 225));
-        g.fill(new RoundRectangle2D.Double(21, 17, 26, 24, 6, 6));
-        g.setColor(new Color(245, 150, 30));
-        g.setStroke(new BasicStroke(2f));
-        g.draw(new RoundRectangle2D.Double(21, 17, 26, 24, 6, 6));
-        g.dispose();
-        return img;
-    }
-
-    private static BufferedImage terreno() {
-        BufferedImage img = nova();
-        Random r = new Random(11);
-        for (int y = 0; y < LADO; y++) {
-            for (int x = 0; x < LADO; x++) {
-                int variacao = r.nextInt(18) - 9;
-                img.setRGB(x, y, new Color(clamp(92 + variacao), clamp(45 + variacao / 2), clamp(36 + variacao / 2)).getRGB());
-            }
-        }
-        Graphics2D g = pincel(img);
-        g.setColor(new Color(70, 32, 26));
-        g.fill(new Ellipse2D.Double(10, 40, 9, 6));
-        g.fill(new Ellipse2D.Double(44, 14, 6, 4));
-        g.setColor(new Color(120, 62, 48));
-        g.fill(new Ellipse2D.Double(36, 44, 5, 3));
-        g.dispose();
-        return img;
-    }
-
-    private static BufferedImage coracao() {
-        BufferedImage img = nova();
-        Graphics2D g = pincel(img);
-        Path2D forma = new Path2D.Double();
-        forma.moveTo(32, 56);
-        forma.curveTo(4, 36, 6, 8, 24, 10);
-        forma.curveTo(30, 11, 32, 16, 32, 18);
-        forma.curveTo(32, 16, 34, 11, 40, 10);
-        forma.curveTo(58, 8, 60, 36, 32, 56);
-        g.setPaint(new GradientPaint(0, 8, new Color(255, 110, 120), 0, 56, new Color(190, 20, 40)));
-        g.fill(forma);
-        g.setColor(new Color(255, 255, 255, 150));
-        g.fill(new Ellipse2D.Double(16, 16, 9, 7));
-        g.dispose();
-        return img;
-    }
-
     private static int clamp(int valor) {
         return Math.max(0, Math.min(255, valor));
+    }
+
+    // ------------------------------------------------------------------
+    // Pixel art (16 x 16): cada imagem é uma grade de letras; cada letra é
+    // uma cor da PALETA ("." = transparente). O jogo amplia sem suavizar.
+    // ------------------------------------------------------------------
+
+    private static final java.util.Map<Character, Color> PALETA = new java.util.HashMap<>();
+    static {
+        PALETA.put('k', new Color(26, 16, 40));
+        PALETA.put('w', new Color(250, 248, 240));
+        PALETA.put('g', new Color(200, 200, 212));
+        PALETA.put('G', new Color(140, 140, 160));
+        PALETA.put('d', new Color(80, 76, 96));
+        PALETA.put('r', new Color(232, 60, 52));
+        PALETA.put('R', new Color(150, 20, 32));
+        PALETA.put('o', new Color(255, 150, 30));
+        PALETA.put('y', new Color(255, 220, 60));
+        PALETA.put('Y', new Color(255, 250, 190));
+        PALETA.put('b', new Color(60, 110, 220));
+        PALETA.put('B', new Color(30, 50, 130));
+        PALETA.put('c', new Color(120, 220, 255));
+        PALETA.put('l', new Color(190, 235, 255));
+        PALETA.put('p', new Color(176, 164, 222));
+        PALETA.put('P', new Color(120, 104, 180));
+        PALETA.put('q', new Color(222, 214, 248));
+        PALETA.put('n', new Color(150, 90, 45));
+        PALETA.put('N', new Color(95, 55, 25));
+        PALETA.put('e', new Color(250, 238, 210));
+        PALETA.put('E', new Color(214, 196, 160));
+        PALETA.put('m', new Color(196, 98, 60));
+        PALETA.put('M', new Color(160, 72, 44));
+        PALETA.put('h', new Color(214, 120, 78));
+        PALETA.put('s', new Color(120, 52, 34));
+        PALETA.put('v', new Color(90, 200, 110));
+        PALETA.put('V', new Color(40, 130, 70));
+        PALETA.put('u', new Color(70, 70, 90));
+        PALETA.put('U', new Color(50, 50, 66));
+    }
+
+    /** Converte uma grade de letras em imagem (1 letra = 1 pixel). */
+    private static BufferedImage pixelArt(String... grade) {
+        BufferedImage img = new BufferedImage(grade[0].length(), grade.length, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < grade.length; y++) {
+            for (int x = 0; x < grade[y].length(); x++) {
+                Color cor = PALETA.get(grade[y].charAt(x));
+                if (cor != null) {
+                    img.setRGB(x, y, cor.getRGB());
+                }
+            }
+        }
+        return img;
+    }
+
+    /** Nave (aponta para cima; o jogo gira). */
+    private static BufferedImage pxNave() {
+        return pixelArt(
+                ".......kk.......",
+                "......kcck......",
+                "......kcck......",
+                ".....kwlcwk.....",
+                ".....kwllwk.....",
+                "....kwwwwwwk....",
+                "....kwwbbwwk....",
+                "...kgwbbbbwgk...",
+                "...kgwwbbwwgk...",
+                "..kRgwwwwwwgRk..",
+                ".kRRgwwwwwwgRRk.",
+                "kRRkgwwwwwwgkRRk",
+                "kRk.kgGGGGgk.kRk",
+                "kk..kGkddkGk..kk",
+                "....kk.kk.kk....",
+                "................");
+    }
+
+    /** Nave arranhada. */
+    private static BufferedImage pxNaveDano1() {
+        return pixelArt(
+                ".......kk.......",
+                "......kcck......",
+                "......kcck......",
+                ".....kwlcwk.....",
+                ".....kwllwk.....",
+                "....kwwwwwwk....",
+                "....kwdbbwwk....",
+                "...kgwbbbbdgk...",
+                "...kgwwbbwwgk...",
+                "..kRgwwdwwwgRk..",
+                ".kRRgwwwwdwgRGk.",
+                "kRGkgdwwwwwgkRRk",
+                "kRk.kgGGGGgk.kRk",
+                "kk..kGkddkGk..kk",
+                "....kk.kk.kk....",
+                "................");
+    }
+
+    /** Nave muito danificada (asa quebrada e faíscas). */
+    private static BufferedImage pxNaveDano2() {
+        return pixelArt(
+                ".......kk.......",
+                "......kcck......",
+                "......kcck......",
+                ".....kwkcwk...y.",
+                ".....kwllwk..y.y",
+                "....kwwwkwwk..y.",
+                "....kwdbkwwk....",
+                "...kgwbbbkdgk...",
+                "...kgwkbbwwdk...",
+                "..kRgdkdwwkgRk..",
+                "...RgwwkwdkgRGk.",
+                ".kkkgdwwwdwgkRRk",
+                "..k.kgGGGGgk.kRk",
+                "....kGkddkGk..kk",
+                "....kk.kk.kk....",
+                "................");
+    }
+
+    /** Chama curta (8 x 16; a parte de cima encosta na nave). */
+    private static BufferedImage pxChama0() {
+        return pixelArt(
+                ".yyYYyy.",
+                ".yyYYyy.",
+                "..yYYy..",
+                "..yyyy..",
+                "...rr...",
+                "...rr...",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........");
+    }
+
+    /** Chama média. */
+    private static BufferedImage pxChama1() {
+        return pixelArt(
+                ".yyYYyy.",
+                ".yyYYyy.",
+                "..yYYy..",
+                "..yYYy..",
+                "..yYYy..",
+                "..yyyy..",
+                "...yy...",
+                "...rr...",
+                "...rr...",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "........");
+    }
+
+    /** Chama longa. */
+    private static BufferedImage pxChama2() {
+        return pixelArt(
+                ".yyYYyy.",
+                ".yyYYyy.",
+                ".yyYYyy.",
+                "..yYYy..",
+                "..yYYy..",
+                "..yYYy..",
+                "..yyyy..",
+                "...yy...",
+                "...yy...",
+                "...oo...",
+                "...rr...",
+                "...rr...",
+                "........",
+                "........",
+                "........",
+                "........");
+    }
+
+    /** Disciplina (o jogo escreve o valor na etiqueta). */
+    private static BufferedImage pxLivro() {
+        return pixelArt(
+                "..kkkkkkkkkkkk..",
+                ".kBBbbbbbbbbbbk.",
+                ".kBBbbbbbbbbeek.",
+                ".kBybbbbbbbbeek.",
+                ".kBBbEEEEEEEeek.",
+                ".kBBbeeeeeeeeek.",
+                ".kBybeeeeeeeeek.",
+                ".kBBbeeeeeeeeek.",
+                ".kBBbeeeeeeeeek.",
+                ".kBybeeeeeeeeek.",
+                ".kBBbeeeeeeeeek.",
+                ".kBBbeeeeeeeeek.",
+                ".kBybbbbbbbbeek.",
+                ".kBBbbbbbbbbeek.",
+                ".kBBbbbbbbbbeek.",
+                "..kkkkkkkkkkkk..");
+    }
+
+    /** Prazo de entrega: despertador bravo. */
+    private static BufferedImage pxPrazo() {
+        return pixelArt(
+                "..kk........kk..",
+                ".kRRk......kRRk.",
+                ".kRkkkkkkkkkkRk.",
+                "..kkrrrrrrrrkk..",
+                ".krreeeeeeeerrk.",
+                "krreekeeeekeerrk",
+                "kreeekkeekkeeerk",
+                "kreeekkeekkeeerk",
+                "kreeeeeReeeeeerk",
+                "kreeeeeReeeeeerk",
+                "kreeeeeRRReeeerk",
+                ".kreeeeeeeeeerk.",
+                ".krreeeeeeeerrk.",
+                "..kkrrrrrrrrkk..",
+                "..kRk......kRk..",
+                ".kk..........kk.");
+    }
+
+    /** Procrastinação: nuvem sonolenta soltando "z". */
+    private static BufferedImage pxProcrastinacao() {
+        return pixelArt(
+                "...........wwww.",
+                ".............w..",
+                "............w...",
+                ".www...kkkkwwww.",
+                "..w...kppppk....",
+                ".www.kpqqqppk...",
+                "...kkpqqqqqppk..",
+                "..kpppqqqqqppk..",
+                ".kppppqqqqqpppk.",
+                ".kpppkpqqqppkppk",
+                ".kppppkkppkkpppk",
+                ".kpppppppppppppk",
+                "..kpppppPPppppk.",
+                "..kpppppPPppppk.",
+                "...kkkkkkkkkkk..",
+                "................");
+    }
+
+    /** Pendência: formulários com carimbo. */
+    private static BufferedImage pxPendencia() {
+        return pixelArt(
+                "..kkkkkkkkk.....",
+                ".kwwwwwwwwwk....",
+                ".kwwwwwwwwwek...",
+                ".kwwGGGGGwwegk..",
+                ".kwwwwwwwwwegEk.",
+                ".kwwGGGGGwwegEk.",
+                ".kwwwwwwwwwegEk.",
+                ".kwwGGGGGwwegEk.",
+                ".kwwwwwwwwwegEk.",
+                ".kwrrrrrrrwegEk.",
+                ".kwrwrrrwrwegEk.",
+                ".kwrrrrrrrwegEk.",
+                "..keeeeeeeeegEk.",
+                "...kgggggggggEk.",
+                "....kEEEEEEEEEk.",
+                ".....kkkkkkkkk..");
+    }
+
+    /** Café. */
+    private static BufferedImage pxCafe() {
+        return pixelArt(
+                ".........g......",
+                ".....g....g.....",
+                "......g..g......",
+                ".....g....g.....",
+                "......g..g......",
+                "................",
+                "...kkkkkkkkk....",
+                "..knNNNNNNNnk...",
+                "..knnnnnnnnnkk..",
+                "..kwwwwwwwwwwwk.",
+                "..kbbbbbbbbb.wk.",
+                "..kwwwwwwwww.wk.",
+                "..kwwwwwwwwwwk..",
+                "..kwwwwwwwwwk...",
+                ".kkkwwwwwwwkkk..",
+                "kgggggggggggggk.");
+    }
+
+    /** Campus (plataforma de pouso). */
+    private static BufferedImage pxPlataforma() {
+        return pixelArt(
+                ".kkkkkkkkkkkkkk.",
+                "kouuuuuouuuuuuok",
+                "kuUUUUUUUUUUUUuk",
+                "kuUUUUUUUUUUUUuk",
+                "kuUUUyUUUUyUUUuk",
+                "kuUUUyUUUUyUUUuk",
+                "kuUUUyUUUUyUUUuk",
+                "koUUUyyyyyyUUUuk",
+                "kuUUUyyyyyyUUUok",
+                "kuUUUyUUUUyUUUuk",
+                "kuUUUyUUUUyUUUuk",
+                "kuUUUyUUUUyUUUuk",
+                "kuUUUUUUUUUUUUuk",
+                "kuUUUUUUUUUUUUuk",
+                "kouuuuuuouuuuuok",
+                ".kkkkkkkkkkkkkk.");
+    }
+
+    /** Terreno de Marte (se repete em todas as casas). */
+    private static BufferedImage pxTerreno() {
+        return pixelArt(
+                "mmmmmmmmmmmmmmmm",
+                "mmmmMmmMmmmmMmmm",
+                "mMhMmmmmmmhmmMmm",
+                "mmmmmmMMmmmmmhmm",
+                "mmmMmmmmmmmmmmmh",
+                "mmmmssmmmmhmmmmm",
+                "mMmmshmmmmmmmmmM",
+                "mmMmmMmmmmmmmmmm",
+                "mmmmmmmmmmmmmmmm",
+                "mmhmmMmmmmmmmMmM",
+                "mmmmMmmmmmmhmmhm",
+                "mMmMmmmmmMmssmmm",
+                "mMmmmmmmmmmshmmm",
+                "mhMmmmmmmmMmmmmm",
+                "mmmmmmmmmmmmmmMm",
+                "mmmmmmmmmmmmmmhm");
+    }
+
+    /** Falta (coração). */
+    private static BufferedImage pxVida() {
+        return pixelArt(
+                "................",
+                "................",
+                "...kkk....kkk...",
+                "..krrrk..krrrk..",
+                ".krwrrrkkrrrrrk.",
+                ".krwrrrrrrrrrrk.",
+                ".krrrrrrrrrrrrk.",
+                ".krrrrrrrrrrrRk.",
+                "..krrrrrrrrrRk..",
+                "...krrrrrrrRk...",
+                "....krrrrrRk....",
+                ".....krrrRk.....",
+                "......krRk......",
+                ".......kk.......",
+                "................",
+                "................");
+    }
+
+    /** Aviso da Semana de provas. */
+    private static BufferedImage pxProva() {
+        return pixelArt(
+                ".....kkkkkk.....",
+                "...kkrrrrrrkk...",
+                "..krrrRRRRrrrk..",
+                ".krrRRrwwrRRrrk.",
+                ".krRrrrwwrrrRrk.",
+                "krrRrrrwwrrrRrrk",
+                "krRrrrrwwrrrrRrk",
+                "krRrrrrwwrrrrRrk",
+                "krRrrrrwwrrrrRrk",
+                "krRrrrrwwrrrrRrk",
+                "krrRrrrrrrrrRrrk",
+                ".krRrrrwwrrrRrk.",
+                ".krrRRrwwrRRrrk.",
+                "..krrrRRRRrrrk..",
+                "...kkrrrrrrkk...",
+                ".....kkkkkk.....");
+    }
+
+    /** Créditos (moeda). */
+    private static BufferedImage pxCredito() {
+        return pixelArt(
+                "................",
+                ".....kkkkkk.....",
+                "...kkyyyyyykk...",
+                "..kyyyyyyyyyyk..",
+                "..kyyooooooyyk..",
+                ".kyyooyyyyooyyk.",
+                ".kyyoooyyoooyyk.",
+                ".kyyoooyyoooyyk.",
+                ".kyyoooyyoooyyk.",
+                ".kyyoooyyoooyyk.",
+                ".kyyooyyyyooyyk.",
+                "..kyyooooooyyk..",
+                "..kyyyyyyyyyyk..",
+                "...kkyyyyyykk...",
+                ".....kkkkkk.....",
+                "................");
+    }
+
+    /** Combustível (galão). */
+    private static BufferedImage pxCombustivel() {
+        return pixelArt(
+                ".........kkk....",
+                ".....kkkkGGGk...",
+                "....krrrrGGGk...",
+                "...kkrrrrGGGk...",
+                "..krrrrrrrrrrk..",
+                "..krrrrrrrrrrk..",
+                "..krrrrrrrrrrk..",
+                "..krrRRRRRRrrk..",
+                "..krrRrRRrRrrk..",
+                "..krrRRrRRRrrk..",
+                "..krrRRRrRRrrk..",
+                "..krrRrRRrRrrk..",
+                "..krrRRRRRRrrk..",
+                "..krrrrrrrrrrk..",
+                "..krrrrrrrrrrk..",
+                "...kkkkkkkkkk...");
+    }
+
+    /** Ícone: controles. */
+    private static BufferedImage pxIconeControles() {
+        return pixelArt(
+                "................",
+                "......kkkk......",
+                ".....kggggk.....",
+                ".....kgddgk.....",
+                ".....kggggk.....",
+                "..kkkkggggkkkk..",
+                ".kggggggggggggk.",
+                ".kgdggggggggdgk.",
+                ".kgdggggggggdgk.",
+                ".kggggggggggggk.",
+                "..kkkkggggkkkk..",
+                ".....kggggk.....",
+                ".....kgddgk.....",
+                ".....kggggk.....",
+                "......kkkk......",
+                "................");
+    }
+
+    /** Ícone: opcoes. */
+    private static BufferedImage pxIconeOpcoes() {
+        return pixelArt(
+                ".......GG.......",
+                "....kkkGGkkk....",
+                "..GkGGGGGGGGkG..",
+                "..kGGGGGGGGGGk..",
+                ".kGGGGGGGGGGGGk.",
+                ".kGGGGGGGGGGGGk.",
+                ".kGGGGkkkkGGGGk.",
+                "GGGGGGk..kGGGGGG",
+                "GGGGGGk..kGGGGGG",
+                ".kGGGGkkkkGGGGk.",
+                ".kGGGGGGGGGGGGk.",
+                ".kGGGGGGGGGGGGk.",
+                "..kGGGGGGGGGGk..",
+                "..GkGGGGGGGGkG..",
+                "....kkkGGkkk....",
+                ".......GG.......");
+    }
+
+    /** Ícone: ranking. */
+    private static BufferedImage pxIconeRanking() {
+        return pixelArt(
+                "................",
+                "....kkkkkkkk....",
+                ".kkkyyyyyyyykkk.",
+                "kyyyyyYyyyyyyyyk",
+                "kykkyyYyyyyykkyk",
+                "kykkyyYyyyyykkyk",
+                "kykkyyyyyyyykkyk",
+                ".k.kyyyyyyyyk.k.",
+                "...kyyyyyyyyk...",
+                "...kyyyyyyyk....",
+                "....kyyyyyyk....",
+                ".....kyyykk.....",
+                "....kkkyykkk....",
+                "...knnyyyynnk...",
+                "...knnnnnnnnk...",
+                "....kkkkkkkk....");
+    }
+
+    /** Ícone: global. */
+    private static BufferedImage pxIconeGlobal() {
+        return pixelArt(
+                ".......kk.......",
+                "....kkkbbkkk....",
+                "...kbbbbbbbbk...",
+                "..kbbbvvbbbbbk..",
+                ".kbbbvvvbbbbbbk.",
+                ".kbbbvvbbbbbbbk.",
+                ".kbbbbvbbbbbbbk.",
+                "kbbbbbbbbbvvbbbk",
+                "kbbbbbbbbbvvvbbk",
+                ".kbbbbbbbbbvbbk.",
+                ".kbbbvvbbbbbbbk.",
+                ".kbbbbvvbbbbbbk.",
+                "..kbbbbbbbbbbk..",
+                "...kbbbbbbbbk...",
+                "....kkkbbkkk....",
+                ".......kk.......");
+    }
+
+    /** Ícone: historico. */
+    private static BufferedImage pxIconeHistorico() {
+        return pixelArt(
+                "......kkkk......",
+                "...kkkGGGGkkk...",
+                "..keeeGGGGeeek..",
+                "..keeeeeeeeeek..",
+                "..keeeeeeeeeek..",
+                "..keeveGGGGeek..",
+                "..keeeeeeeeeek..",
+                "..keeeeeeeeeek..",
+                "..keeveGGGGeek..",
+                "..keeeeeeeeeek..",
+                "..keeeeeeeeeek..",
+                "..keeveGGGGeek..",
+                "..keeeeeeeeeek..",
+                "..keeeeeeeeeek..",
+                "..keeeeeeeeeek..",
+                "...kkkkkkkkkk...");
+    }
+
+    /** Ícone: conta. */
+    private static BufferedImage pxIconeConta() {
+        return pixelArt(
+                "................",
+                "......kkkk......",
+                ".....keeeek.....",
+                "....keeeeeek....",
+                "....keeeeeek....",
+                "....keekekek....",
+                "....keeeeeek....",
+                ".....keeeek.....",
+                "....kbbbbbbk....",
+                "...kbbbbbbbbk...",
+                "..kbbbbbbbbbbk..",
+                "..kbbbbbbbbbbk..",
+                "..kbbbbbbbbbbk..",
+                "..kbbbbbbbbbbk..",
+                "..kbbbbbbbbbbk..",
+                "...kkkbbbbkkk...");
+    }
+
+    /** Ícone: apagar. */
+    private static BufferedImage pxIconeApagar() {
+        return pixelArt(
+                "......kkkk......",
+                ".....kGGGGk.....",
+                "..kkkkGGGGkkkk..",
+                ".kGGGGGGGGGGGGk.",
+                "..kkGGGGGGGGkk..",
+                "...kGGGGGGGGk...",
+                "...kGGdGGdGGk...",
+                "...kGGdGGdGGk...",
+                "...kGGdGGdGGk...",
+                "...kGGdGGdGGk...",
+                "...kGGdGGdGGk...",
+                "...kGGdGGdGGk...",
+                "...kGGdGGdGGk...",
+                "...kGGGGGGGGk...",
+                "...kGGGGGGGGk...",
+                "....kkkkkkkk....");
+    }
+
+    /** Ícone: sair. */
+    private static BufferedImage pxIconeSair() {
+        return pixelArt(
+                "....kkkkkkkkk...",
+                "...knnnnnnnnnk..",
+                "...knnnnnnnnnk..",
+                "...knnNNNNNnnk..",
+                "...knnNNNNNnnk..",
+                "...knnNNNNNnnk..",
+                "...knnNNNNNnnk..",
+                "...knnnnnnnnnk..",
+                "...knnnnnnynnk..",
+                "...knnNNNNNnnk..",
+                "...knnNNNNNnnk..",
+                "...knnNNNNNnnk..",
+                "...knnNNNNNnnk..",
+                "...knnnnnnnnnk..",
+                "..kknnnnnnnnnkk.",
+                ".kNNNNNNNNNNNNNk");
+    }
+
+    /** Ícone: historia. */
+    private static BufferedImage pxIconeHistoria() {
+        return pixelArt(
+                "................",
+                "................",
+                ".kkkkkkkkkkkkkk.",
+                "keeeeeeBBeeeeeek",
+                "keeeeeeBBeeeeeek",
+                "keGGGGeBBeGGGGek",
+                "keeeeeeBBeeeeeek",
+                "keGGGGeBBeGGGGek",
+                "keeeeeeBBeeeeeek",
+                "keGGGGeBBeGGGGek",
+                "keeeeeeBBeeeeeek",
+                "keGGGGeBBeGGGGek",
+                "keeeeeeBBeeeeeek",
+                "keeeeeeBBeeeeeek",
+                ".kkkkkkBBkkkkkk.",
+                "................");
+    }
+
+    /** Formatura (capelo). */
+    private static BufferedImage pxCapelo() {
+        return pixelArt(
+                "................",
+                "................",
+                "................",
+                ".....kkkkkk.....",
+                "...kkBBBBBBkk...",
+                ".kkBBBbbbbBBBkk.",
+                "kBBBBBBByBBBBBBk",
+                ".kkBBBBBBBBBykk.",
+                "...kBBBBBBBBky..",
+                "...kBbbbbbbBky..",
+                "...kBbbbbbbBky..",
+                "...kBBBBBBBByyy.",
+                "....kBBBBBBkyyy.",
+                ".....kkkkkk.....",
+                "................",
+                "................");
+    }
+
+    /** Tempo (ampulheta). */
+    private static BufferedImage pxAmpulheta() {
+        return pixelArt(
+                "...kkkkkkkkkk...",
+                "..knnnnnnnnnnk..",
+                "..knnnnnnnnnnk..",
+                "...kllllllllk...",
+                "....klyyyylk....",
+                ".....kyyyyk.....",
+                "......kllk......",
+                "......kyyk......",
+                "......kyyk......",
+                "......kyyk......",
+                ".....kllllk.....",
+                "....kyyyyyyk....",
+                "...klyyyyyylk...",
+                "..knnnnnnnnnnk..",
+                "..knnnnnnnnnnk..",
+                "...kkkkkkkkkk...");
+    }
+
+    /** Ícone: volume. */
+    private static BufferedImage pxIconeVolume() {
+        return pixelArt(
+                "................",
+                ".........k......",
+                "........kGk.....",
+                ".......kGGk..w..",
+                "......kGGGk...w.",
+                "..kkkkGGGGkw..w.",
+                ".kGGGGGGGGk.w..w",
+                ".kGGGGGGGGk.w..w",
+                ".kGGGGGGGGk.w..w",
+                ".kGGGGGGGGk.w..w",
+                ".kGGGGGGGGk.w..w",
+                "..kkkkGGGGkw..w.",
+                "......kGGGk...w.",
+                ".......kGGk..w..",
+                "........kGk.....",
+                ".........k......");
+    }
+
+    /** Semestre concluído (certo). */
+    private static BufferedImage pxCerto() {
+        return pixelArt(
+                "................",
+                "................",
+                "................",
+                "................",
+                "............kk..",
+                "...........kvvk.",
+                "..........kvvvk.",
+                "...kk....kvvvk..",
+                "..kvvk..kvvvk...",
+                "..kvvvkkvvvk....",
+                "...kvvvvvvk.....",
+                "....kvvvvk......",
+                ".....kvvk.......",
+                "......kk........",
+                "................",
+                "................");
+    }
+
+    /** Ícone do painel da partida: casinha (volta ao menu). */
+    private static BufferedImage pxIconeMenu() {
+        return pixelArt(
+                ".......kk.......",
+                "......krrk.kk...",
+                ".....krrrrkRRk..",
+                "....krrrrrrRRk..",
+                "...krrrrrrrRRk..",
+                "..krrrrrrrrRRk..",
+                ".krrrrrrrrrrrrk.",
+                "krrrrrrrrrrrrrrk",
+                ".kkeeeeeeeeeekk.",
+                "..kelleeeellek..",
+                "..kellennellek..",
+                "..keeeenneeeek..",
+                "..keeeenyeeeek..",
+                "..keeeenneeeek..",
+                "..keeeenneeeek..",
+                "...kkkkkkkkkk...");
+    }
+
+    /**
+     * Fundo das telas (240 x 180, ampliado 4 vezes): céu com estrelas e o
+     * horizonte de Marte com crateras. Sorteio com semente fixa: sempre igual.
+     */
+    private static BufferedImage fundo() {
+        int largura = 240;
+        int altura = 180;
+        BufferedImage img = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB);
+        Random sorteio = new Random(2026);
+        for (int y = 0; y < altura; y++) {
+            float t = y / (float) altura; // céu: roxo escuro em cima, um pouco mais claro perto do horizonte
+            Color ceu = new Color((int) (14 + 22 * t), (int) (8 + 10 * t), (int) (26 + 22 * t));
+            for (int x = 0; x < largura; x++) {
+                img.setRGB(x, y, ceu.getRGB());
+            }
+        }
+        Color[] estrelas = { new Color(250, 248, 240), new Color(190, 235, 255), new Color(255, 220, 60) };
+        for (int i = 0; i < 90; i++) {
+            int x = sorteio.nextInt(largura);
+            int y = sorteio.nextInt(altura - 40);
+            Color cor = estrelas[sorteio.nextInt(estrelas.length)];
+            img.setRGB(x, y, cor.getRGB());
+            if (i % 15 == 0 && x > 0 && x < largura - 1 && y > 0) { // algumas estrelas em cruz, maiores
+                img.setRGB(x - 1, y, cor.darker().getRGB());
+                img.setRGB(x + 1, y, cor.darker().getRGB());
+                img.setRGB(x, y - 1, cor.darker().getRGB());
+                img.setRGB(x, y + 1, cor.darker().getRGB());
+            }
+        }
+        // Marte: um disco enorme, com só o topo aparecendo embaixo da tela
+        double cx = largura / 2.0;
+        double cy = altura + 150;
+        double raio = 182;
+        Color claro = new Color(214, 120, 78);
+        Color medio = new Color(196, 98, 60);
+        Color escuro = new Color(160, 72, 44);
+        for (int y = 0; y < altura; y++) {
+            for (int x = 0; x < largura; x++) {
+                double d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+                if (d <= raio) {
+                    img.setRGB(x, y, (d > raio - 2 ? claro : (raio - d > 18 ? escuro : medio)).getRGB());
+                }
+            }
+        }
+        for (int i = 0; i < 14; i++) { // crateras
+            int x = 10 + sorteio.nextInt(largura - 20);
+            int y = altura - 2 - sorteio.nextInt(26);
+            if (Math.hypot(x - cx, y - cy) < raio - 6) {
+                int tamanho = 1 + sorteio.nextInt(3);
+                for (int dx = -tamanho; dx <= tamanho; dx++) {
+                    img.setRGB(x + dx, y, new Color(120, 52, 34).getRGB());
+                }
+                img.setRGB(x, y - 1, claro.getRGB());
+            }
+        }
+        return img;
+    }
+
+    /** Ícones do menu pelo nome. */
+    private static BufferedImage icone(String nome) {
+        switch (nome) {
+            case "historia": return pxIconeHistoria();
+            case "controles": return pxIconeControles();
+            case "opcoes": return pxIconeOpcoes();
+            case "ranking": return pxIconeRanking();
+            case "global": return pxIconeGlobal();
+            case "historico": return pxIconeHistorico();
+            case "conta": return pxIconeConta();
+            case "apagar": return pxIconeApagar();
+            case "volume": return pxIconeVolume();
+            case "menu": return pxIconeMenu();
+            default: return pxIconeSair();
+        }
     }
 
     private static void salvar(BufferedImage img, File pasta, String nome) throws IOException {

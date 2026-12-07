@@ -45,6 +45,10 @@ public abstract class TelaBase extends ScreenAdapter {
         viewport.apply();
         SpriteBatch batch = recursos.getBatch();
         batch.setProjectionMatrix(viewport.getCamera().combined);
+        // Fundo em pixel art (céu e horizonte de Marte), igual em todas as telas
+        batch.begin();
+        batch.draw(recursos.getIcone("fundo"), 0, 0, LARGURA, ALTURA);
+        batch.end();
         desenhar(batch, delta);
     }
 

@@ -42,14 +42,14 @@ public class TelaOpcoes extends TelaBase {
             jogo.aplicarOpcoes();
             jogo.vibrar(100); // amostra, ao ligar
         } else if (apertou(Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER, Input.Keys.ESCAPE) || "voltar".equals(tocado)) {
-            jogo.trocarTela(new TelaMenu(jogo));
+            jogo.trocarTela(new TelaConfiguracoes(jogo));
         }
     }
 
     @Override
     protected void desenhar(SpriteBatch batch, float delta) {
         batch.begin();
-        recursos.getFonteTitulo().draw(batch, "OPÇÕES", 0, ALTURA - 80, LARGURA, Align.center, false);
+        recursos.getFonteTitulo().draw(batch, "VOLUME", 0, ALTURA - 80, LARGURA, Align.center, false);
         desenharBotoes(batch);
         String dica = telaDeToque()
                 ? "Toque numa opção para ligar ou desligar. A vibração só funciona no celular."

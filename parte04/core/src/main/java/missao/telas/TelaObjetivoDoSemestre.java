@@ -2,21 +2,30 @@ package missao.telas;
 
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Align;
 
 import missao.aplicacao.Graduacao;
 import missao.aplicacao.ModoDeJogo;
+import missao.dominio.GradeDoCurso;
 import missao.dominio.Semestre;
 
 /**
- * Anúncio do semestre (fase 7): antes de cada nível, mostra o objetivo, o
- * valor dos livros, a capacidade da nave, os inimigos, as faltas e, no modo
- * Contra o tempo, os segundos de combustível.
+ * Anúncio do semestre: antes de cada nível, mostra com os ícones do jogo o
+ * valor dos livros e quantos cabem na nave, as faltas, os créditos e o
+ * combustível, e um cartão para cada coisa que aparece no caminho, com
+ * "NOVO!" no que estreia neste semestre. (O objetivo geral, em três passos,
+ * fica na tela da História.)
  *
  * Só mostra dados do Semestre e da Graduacao; não decide nada.
  */
 public class TelaObjetivoDoSemestre extends TelaBase {
+
+    private static final float LARGURA_CARTAO = 172;
+    private static final float ALTURA_CARTAO = 176;
+    private static final float ESPACO_CARTAO = 10;
 
     private final Graduacao graduacao;
 
@@ -28,8 +37,8 @@ public class TelaObjetivoDoSemestre extends TelaBase {
     @Override
     protected void tratarEntrada() {
         botoes.limpar();
-        botoes.adicionar("trancar", "Trancar o curso", 170, 40, 300, 64);
-        botoes.adicionar("decolar", "Decolar", 490, 40, 300, 64, true);
+        botoes.adicionar("trancar", "Trancar o curso", 170, 30, 300, 64);
+        botoes.adicionar("decolar", "Decolar", 490, 30, 300, 64, true);
         String tocado = botaoTocado();
         if (apertou(Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER, Input.Keys.SPACE) || "decolar".equals(tocado)) {
             jogo.trocarTela(new TelaPartida(jogo, graduacao, graduacao.iniciarSemestre()));
@@ -42,58 +51,118 @@ public class TelaObjetivoDoSemestre extends TelaBase {
     @Override
     protected void desenhar(SpriteBatch batch, float delta) {
         Semestre semestre = graduacao.getSemestre();
+        BitmapFont pequena = recursos.getFontePequena();
         batch.begin();
-        recursos.getFonteTitulo().draw(batch, semestre.nome().toUpperCase(), 0, ALTURA - 80, LARGURA, Align.center, false);
-        recursos.getFontePequena().draw(batch, "Modo " + graduacao.getModo() + "  |  Piloto: " + graduacao.getPiloto()
-                + "  |  Pontos acumulados: " + graduacao.getPontosTotais(), 0, ALTURA - 140, LARGURA, Align.center, false);
+        recursos.getFonteTitulo().draw(batch, semestre.nome().toUpperCase(), 0, ALTURA - 40, LARGURA, Align.center, false);
+        pequena.draw(batch, "Modo " + graduacao.getModo() + "  |  Piloto: " + graduacao.getPiloto()
+                + "  |  Pontos acumulados: " + graduacao.getPontosTotais(), 0, ALTURA - 100, LARGURA, Align.center, false);
 
-        float y = ALTURA - 210;
-        recursos.getFonteTexto().draw(batch, "Leve as " + Semestre.DISCIPLINAS + " disciplinas ao Campus (0,0).",
-                0, y, LARGURA, Align.center, false);
-        y -= 50;
-        recursos.getFonteTexto().draw(batch, "Cada livro vale " + semestre.valorDoLivro() + " pontos. Sua nave leva "
-                + semestre.capacidade() + " por vez.", 0, y, LARGURA, Align.center, false);
-        y -= 50;
-        recursos.getFonteTexto().draw(batch, "Faltas permitidas: " + Semestre.FALTAS + "   |   Créditos: "
-                + Semestre.CREDITOS_INICIAIS, 0, y, LARGURA, Align.center, false);
-        y -= 44;
-        // Os vilões do semestre (e o café) são apresentados antes de decolar
-        int procrastinacoes = semestre.inimigos() - semestre.perseguidores();
-        if (procrastinacoes == 0 && semestre.perseguidores() == 0) {
-            linha(batch, "Só pendências no caminho: aproveite para aprender os controles!", y);
-            y -= 30;
-        }
-        if (procrastinacoes > 0) {
-            linha(batch, "Procrastinação (" + procrastinacoes + "): vagueia pelo mapa e atrapalha o caminho.", y);
-            y -= 30;
-        }
-        if (semestre.perseguidores() > 0) {
-            linha(batch, "Prazo de entrega (" + semestre.perseguidores() + "): persegue a nave, uma casa a cada 3 turnos.", y);
-            y -= 30;
-        }
-        if (semestre.meteoros() > 0) {
-            linha(batch, "Semana de provas: casas marcadas com ! são atingidas no turno seguinte.", y);
-            y -= 30;
-        }
-        if (semestre.cafes() > 0) {
-            linha(batch, "Café: passe por cima para recuperar 1 falta.", y);
-            y -= 30;
-        }
-        y -= 16;
-        if (graduacao.getModo() == ModoDeJogo.CONTRA_O_TEMPO) {
-            Color original = new Color(recursos.getFonteTexto().getColor());
-            recursos.getFonteTexto().setColor(Paleta.BORDA_MAPA);
-            recursos.getFonteTexto().draw(batch, "Há " + semestre.combustivelSegundos() + " segundos de combustível.",
-                    0, y, LARGURA, Align.center, false);
-            recursos.getFonteTexto().setColor(original);
-        }
-        recursos.getFontePequena().draw(batch, "Passe por cima dos livros para pegá-los. Cada movimento custa 1 crédito; "
-                + "atravessar a borda é grátis. Os pontos entram ao entregar no Campus.", 40, 165, LARGURA - 80, Align.center, true);
+        desenharLivros(batch, semestre);
+        desenharRecursos(batch, semestre);
+        desenharCartoes(batch, semestre);
+
         desenharBotoes(batch);
         batch.end();
     }
 
-    private void linha(SpriteBatch batch, String texto, float y) {
-        recursos.getFontePequena().draw(batch, texto, 0, y, LARGURA, Align.center, false);
+    /** Valor dos livros, quantos cabem na nave e onde entregar, com os ícones. */
+    private void desenharLivros(SpriteBatch batch, Semestre semestre) {
+        float y = ALTURA - 150;
+        float lado = 40;
+        batch.draw(recursos.getImagem('L'), 70, y - lado, lado, lado);
+        texto(batch, Semestre.DISCIPLINAS + " livros, " + semestre.valorDoLivro() + " pontos cada", 118, y - 10, 200,
+                Color.WHITE);
+        for (int i = 0; i < semestre.capacidade(); i++) {
+            batch.draw(recursos.getImagem('L'), 360 + i * 22, y - lado + 4, 32, 32);
+        }
+        float depoisDosLivros = 360 + (semestre.capacidade() - 1) * 22 + 40;
+        texto(batch, "cabem " + semestre.capacidade() + " por vez", depoisDosLivros, y - 10, 160, Color.WHITE);
+        batch.draw(recursos.getPlataforma(), 680, y - lado, lado, lado);
+        texto(batch, "entregue no Campus", 728, y - 10, 180, Color.WHITE);
+    }
+
+    /** Faltas (corações), créditos (moeda) e, no Contra o tempo, combustível (galão). */
+    private void desenharRecursos(SpriteBatch batch, Semestre semestre) {
+        float y = 506;
+        float lado = 28;
+        boolean contraOTempo = graduacao.getModo() == ModoDeJogo.CONTRA_O_TEMPO;
+        // No Clássico não há combustível: as duas informações ficam centralizadas
+        float deslocamento = contraOTempo ? 0 : 140;
+        for (int i = 0; i < Semestre.FALTAS; i++) {
+            batch.draw(recursos.getVida(), 60 + deslocamento + i * (lado + 2), y - lado, lado, lado);
+        }
+        texto(batch, Semestre.FALTAS + " faltas por semestre", 156 + deslocamento, y - 6, 180, Color.WHITE);
+
+        batch.draw(recursos.getIcone("credito"), 350 + deslocamento, y - lado, lado, lado);
+        texto(batch, Semestre.CREDITOS_INICIAIS + " créditos: 1 por passo", 386 + deslocamento, y - 6, 220, Color.WHITE);
+
+        if (contraOTempo) {
+            batch.draw(recursos.getIcone("combustivel"), 620, y - lado, lado, lado);
+            texto(batch, "Há " + semestre.combustivelSegundos() + " segundos de combustível", 656, y - 6, 290,
+                    Paleta.BORDA_MAPA);
+        }
+    }
+
+    /** Um cartão para cada coisa do caminho; "NOVO!" no que estreia neste semestre. */
+    private void desenharCartoes(SpriteBatch batch, Semestre semestre) {
+        Semestre anterior = semestre.numero() > 1 ? GradeDoCurso.semestre(semestre.numero() - 1) : null;
+        int procrastinacoes = semestre.inimigos() - semestre.perseguidores();
+        int procrastinacoesAntes = anterior == null ? 0 : anterior.inimigos() - anterior.perseguidores();
+
+        java.util.List<Object[]> cartoes = new java.util.ArrayList<>();
+        cartoes.add(new Object[] { recursos.getImagem('F'), "Pendência",
+            "Parada no caminho. Bater é 1 falta.", anterior == null });
+        if (procrastinacoes > 0) {
+            cartoes.add(new Object[] { recursos.getImagem('Z'), "Procrastinação x" + procrastinacoes,
+                "Vagueia sem rumo. Encostar é 1 falta.", procrastinacoesAntes == 0 });
+        }
+        if (semestre.perseguidores() > 0) {
+            cartoes.add(new Object[] { recursos.getImagem('R'), "Prazo de entrega",
+                "Persegue a nave: 1 casa a cada 3 turnos.", anterior == null || anterior.perseguidores() == 0 });
+        }
+        if (semestre.meteoros() > 0) {
+            cartoes.add(new Object[] { recursos.getIcone("prova"), "Semana de provas",
+                "Casa marcada é atingida no turno seguinte!", anterior == null || anterior.meteoros() == 0 });
+        }
+        if (semestre.cafes() > 0) {
+            cartoes.add(new Object[] { recursos.getImagem('C'), "Café",
+                "Passe por cima: devolve 1 falta.", anterior == null || anterior.cafes() == 0 });
+        }
+
+        float topo = 420;
+        float larguraTotal = cartoes.size() * LARGURA_CARTAO + (cartoes.size() - 1) * ESPACO_CARTAO;
+        float x = (LARGURA - larguraTotal) / 2;
+        texto(batch, semestre.numero() == 1 ? "No caminho (no 1º semestre, só pendências: aproveite para treinar!)"
+                : "No caminho", 0, topo + 26, LARGURA, Paleta.BORDA_MAPA);
+        for (Object[] cartao : cartoes) {
+            desenharCartao(batch, x, topo, (Texture) cartao[0], (String) cartao[1], (String) cartao[2], (Boolean) cartao[3]);
+            x += LARGURA_CARTAO + ESPACO_CARTAO;
+        }
+    }
+
+    private void desenharCartao(SpriteBatch batch, float x, float topo, Texture icone, String nome, String descricao,
+                                boolean novo) {
+        float y = topo - ALTURA_CARTAO;
+        batch.setColor(novo ? Paleta.BORDA_MAPA : Paleta.BORDA_BOTAO_APAGADA);
+        batch.draw(recursos.getPixel(), x, y, LARGURA_CARTAO, ALTURA_CARTAO);
+        batch.setColor(Paleta.FUNDO_PAINEL);
+        batch.draw(recursos.getPixel(), x + 2, y + 2, LARGURA_CARTAO - 4, ALTURA_CARTAO - 4);
+        batch.setColor(Color.WHITE);
+        float lado = 64;
+        batch.draw(icone, x + (LARGURA_CARTAO - lado) / 2, topo - 12 - lado, lado, lado);
+        if (novo) {
+            texto(batch, "NOVO!", x + LARGURA_CARTAO - 64, topo - 8, 56, Paleta.TEXTO_GANHO);
+        }
+        texto(batch, nome, x + 6, topo - 86, LARGURA_CARTAO - 12, Color.WHITE);
+        texto(batch, descricao, x + 6, topo - 110, LARGURA_CARTAO - 12, Color.LIGHT_GRAY);
+    }
+
+    /** Texto pequeno, centralizado na largura dada, quebrando linhas, na cor pedida. */
+    private void texto(SpriteBatch batch, String texto, float x, float y, float largura, Color cor) {
+        BitmapFont fonte = recursos.getFontePequena();
+        Color antes = new Color(fonte.getColor());
+        fonte.setColor(cor);
+        fonte.draw(batch, texto, x, y, largura, Align.center, true);
+        fonte.setColor(antes);
     }
 }

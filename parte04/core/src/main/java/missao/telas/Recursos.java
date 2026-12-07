@@ -38,6 +38,8 @@ public class Recursos implements Disposable {
 
     /** Imagem de cada tipo de elemento, pelo símbolo que o próprio elemento informa. */
     private final Map<Character, Texture> imagensDosElementos = new HashMap<>();
+    /** Ícones pelo nome (painel, menu e tela do semestre): "prova", "credito", "icone_conta"... */
+    private final Map<String, Texture> icones = new HashMap<>();
     private final Texture terreno;
     private final Texture plataforma;
     private final Texture vida;
@@ -86,6 +88,11 @@ public class Recursos implements Disposable {
         registrarImagem('Z', "procrastinacao.png"); // Procrastinação
         registrarImagem('F', "pendencia.png");      // Pendência
         registrarImagem('C', "cafe.png");           // Café
+        for (String nome : new String[] {"prova", "credito", "combustivel", "capelo", "ampulheta", "certo", "fundo",
+                "icone_historia", "icone_controles", "icone_opcoes", "icone_ranking", "icone_global", "icone_historico",
+                "icone_conta", "icone_apagar", "icone_sair", "icone_volume", "icone_menu"}) {
+            icones.put(nome, carregar(nome + ".png"));
+        }
         terreno = carregar("terreno.png");
         plataforma = carregar("plataforma.png");
         vida = carregar("vida.png");
@@ -136,8 +143,8 @@ public class Recursos implements Disposable {
 
     private static Texture carregar(String arquivo) {
         Texture textura = new Texture(Gdx.files.internal("imagens/" + arquivo));
-        // Suaviza a imagem ao ampliar/reduzir (o tamanho da casa muda com o mapa)
-        textura.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+        // Pixel art: amplia sem suavizar, para os pixels continuarem nítidos
+        textura.setFilter(TextureFilter.Nearest, TextureFilter.Nearest);
         return textura;
     }
 
@@ -160,6 +167,15 @@ public class Recursos implements Disposable {
     /** Imagem do elemento com este símbolo, ou null se não houver uma registrada. */
     public Texture getImagem(char simbolo) {
         return imagensDosElementos.get(simbolo);
+    }
+
+    /** Ícone pelo nome (ex.: "prova", "credito", "icone_conta"); a nave, os livros e os vilões vêm de getImagem. */
+    public Texture getIcone(String nome) {
+        Texture icone = icones.get(nome);
+        if (icone == null) {
+            throw new IllegalArgumentException("Ícone inexistente: " + nome);
+        }
+        return icone;
     }
 
     public Texture getTerreno() {
@@ -224,6 +240,9 @@ public class Recursos implements Disposable {
         fonteTexto.dispose();
         fontePequena.dispose();
         for (Texture textura : imagensDosElementos.values()) {
+            textura.dispose();
+        }
+        for (Texture textura : icones.values()) {
             textura.dispose();
         }
         terreno.dispose();

@@ -63,7 +63,7 @@ public class TelaConta extends TelaBase {
                 return true;
             }
             if (tecla == Input.Keys.ESCAPE || tecla == Input.Keys.BACK) {
-                jogo.trocarTela(new TelaMenu(jogo));
+                jogo.trocarTela(new TelaConfiguracoes(jogo));
                 return true;
             }
             return conta().conectado() ? teclaConectado(tecla) : teclaFormulario(tecla);
@@ -226,7 +226,7 @@ public class TelaConta extends TelaBase {
         }
         String botao = botaoTocado();
         if ("voltar".equals(botao)) {
-            jogo.trocarTela(new TelaMenu(jogo));
+            jogo.trocarTela(new TelaConfiguracoes(jogo));
         } else if ("sair".equals(botao)) {
             sair();
         } else if ("entrar".equals(botao)) {
@@ -288,7 +288,7 @@ public class TelaConta extends TelaBase {
             ajuda = conta().conectado() ? "" : "Toque num campo para digitar";
         } else {
             ajuda = conta().conectado()
-                    ? "ESC volta ao menu"
+                    ? "ESC volta às configurações"
                     : "Clique num campo ou use TAB/setas  |  ENTER confirma  |  ESC volta";
         }
         recursos.getFontePequena().draw(batch, ajuda, 0, ALTURA - 142, LARGURA, Align.center, false);

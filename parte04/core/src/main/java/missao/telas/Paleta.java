@@ -15,6 +15,8 @@ final class Paleta {
     static final Color FUNDO_BOTAO = new Color(0.20f, 0.12f, 0.28f, 0.95f);
     static final Color FUNDO_BOTAO_DESTAQUE = new Color(0.55f, 0.18f, 0.12f, 0.95f);
     static final Color BORDA_BOTAO = new Color(0.95f, 0.55f, 0.10f, 1f);
+    /** Borda discreta (cartões que não são novidade). */
+    static final Color BORDA_BOTAO_APAGADA = new Color(0.45f, 0.35f, 0.55f, 1f);
 
     private Paleta() {
     }

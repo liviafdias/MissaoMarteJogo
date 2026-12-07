@@ -73,14 +73,14 @@ abstract class TelaConsultaOnline<T> extends TelaBase {
         botoes.limpar();
         if (estado == Estado.ERRO) {
             botoes.adicionar("tentar", "Tentar de novo", 170, 20, 300, 64, true);
-            botoes.adicionar("voltar", "Voltar ao menu", 490, 20, 300, 64);
+            botoes.adicionar("voltar", "Voltar", 490, 20, 300, 64);
         } else {
-            botoes.adicionar("voltar", "Voltar ao menu", 330, 20, 300, 64);
+            botoes.adicionar("voltar", "Voltar", 330, 20, 300, 64);
         }
         String tocado = botaoTocado();
         if (apertou(Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER, Input.Keys.ESCAPE, Input.Keys.SPACE)
                 || "voltar".equals(tocado)) {
-            jogo.trocarTela(new TelaMenu(jogo));
+            jogo.trocarTela(new TelaConfiguracoes(jogo));
         } else if (estado == Estado.ERRO && (apertou(Input.Keys.R) || "tentar".equals(tocado))) {
             carregar();
         }

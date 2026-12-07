@@ -136,9 +136,10 @@ public class TelaConfiguracao extends TelaBase {
             botoes.adicionar(tecla(Input.Keys.ENTER), "Avançar", 710, y, 200, altura, true);
         } else {
             botoes.adicionar(tecla(Input.Keys.BACKSPACE), "Voltar", 50, y, 200, altura);
-            botoes.adicionar(tecla(Input.Keys.C), "Clássico", 270, y, 200, altura);
-            botoes.adicionar(tecla(Input.Keys.T), "Contra o tempo", 490, y, 200, altura);
             botoes.adicionar(tecla(Input.Keys.ENTER), "Começar", 710, y, 200, altura, true);
+            // As duas opções de modo são cartões clicáveis (o texto é desenhado por cima)
+            botoes.adicionar(tecla(Input.Keys.C), "", 144, ALTURA - 358, 672, 66, modo == ModoDeJogo.CLASSICO);
+            botoes.adicionar(tecla(Input.Keys.T), "", 144, ALTURA - 428, 672, 66, modo == ModoDeJogo.CONTRA_O_TEMPO);
         }
     }
 
@@ -175,6 +176,7 @@ public class TelaConfiguracao extends TelaBase {
                 (passo == Passo.NOME ? "> " : "  ") + nome + (passo == Passo.NOME && cursorVisivel ? "_" : ""),
                 x, ALTURA - 200);
 
+        desenharBotoes(batch); // antes do texto: os cartões dos modos ficam por baixo dele
         if (passo == Passo.MODO) {
             recursos.getFontePequena().draw(batch, "Modo de jogo:", x, ALTURA - 270);
             desenharModo(batch, ModoDeJogo.CLASSICO, x, ALTURA - 300,
@@ -184,7 +186,6 @@ public class TelaConfiguracao extends TelaBase {
         }
 
         recursos.getFontePequena().draw(batch, instrucao(), 0, 170, LARGURA, Align.center, false);
-        desenharBotoes(batch);
         if (!telaDeToque()) { // no celular, os botões já dizem o que fazer
             recursos.getFontePequena().draw(batch, "ENTER avança  |  BACKSPACE volta  |  ESC cancela",
                     0, 50, LARGURA, Align.center, false);
@@ -205,7 +206,6 @@ public class TelaConfiguracao extends TelaBase {
         if (passo == Passo.NOME) {
             return "Digite o nome (até " + TAMANHO_MAXIMO_NOME + " letras). Sem nome = Piloto Anônimo.";
         }
-        return telaDeToque() ? "Escolha o modo e comece o 1º semestre."
-                : "Escolha o modo (setas, C ou T) e comece o 1º semestre.";
+        return ""; // na escolha do modo os botões já bastam
     }
 }

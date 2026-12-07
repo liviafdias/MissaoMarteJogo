@@ -22,10 +22,10 @@ public class TelaRanking extends TelaBase {
     @Override
     protected void tratarEntrada() {
         botoes.limpar();
-        botoes.adicionar("voltar", "Voltar ao menu", 330, 25, 300, 64);
+        botoes.adicionar("voltar", "Voltar", 330, 25, 300, 64);
         if (apertou(Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER, Input.Keys.ESCAPE, Input.Keys.SPACE)
                 || "voltar".equals(botaoTocado())) {
-            jogo.trocarTela(new TelaMenu(jogo));
+            jogo.trocarTela(new TelaConfiguracoes(jogo));
         }
     }
 

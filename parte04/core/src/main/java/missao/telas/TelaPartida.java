@@ -2,20 +2,20 @@ package missao.telas;
 
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Align;
 
 import missao.aplicacao.Comando;
+import missao.aplicacao.EstadoPartida;
 import missao.aplicacao.Evento;
 import missao.aplicacao.Graduacao;
 import missao.aplicacao.Partida;
@@ -70,12 +70,19 @@ public class TelaPartida extends TelaBase {
     private static final float DURACAO_DESLIZE = 0.12f;
     private static final float DURACAO_FLASH = 0.45f;
     private static final float DURACAO_TEXTO_GANHO = 0.9f;
-    private static final float PRAZO_CONFIRMAR_SAIDA = 2.5f;
-    private static final String SAIR = "SAIR";
+    /** Id do ícone de menu do painel: abandona a missão e volta ao menu. */
+    private static final String MENU = "MENU";
+    private static final float LADO_DO_ICONE_MENU = 52;
+    private static final float TEMPO_DO_AVISO_DE_ABANDONO = 1.5f;
 
     private final Graduacao graduacao;
     private final Partida partida;
     private final List<String> mensagens = new ArrayList<>();
+    /** Mensagens que ainda aparecem na faixa sobre o mapa, e há quanto tempo cada uma está lá (segundos). */
+    private final List<String> mensagensVisiveis = new ArrayList<>();
+    private final List<Float> idadeDasMensagens = new ArrayList<>();
+    /** Quanto tempo a mensagem fica na faixa. */
+    private static final float DURACAO_DA_MENSAGEM = 3.5f;
     private final List<TextoFlutuante> textosFlutuantes = new ArrayList<>();
     private float atrasoParaFim = -1;
 
@@ -98,7 +105,8 @@ public class TelaPartida extends TelaBase {
 
     // Estado da interface de toque e da pausa (também não afeta as regras)
     private final boolean modoToque = telaDeToque();
-    private float confirmarSaida;
+    /** Contagem do aviso "MISSÃO ABANDONADA" antes de voltar ao menu (-1 = não está abandonando). */
+    private float abandonando = -1;
     private boolean pausada;
 
     public TelaPartida(JogoMissaoMarte jogo, Graduacao graduacao, Partida partida) {
@@ -109,20 +117,10 @@ public class TelaPartida extends TelaBase {
         naveVisualX = missao.getNave().getX();
         naveVisualY = missao.getNave().getY();
         vidasIniciais = missao.getNave().getVidas();
-        mensagens.add(graduacao.getSemestre().nome() + ": boa sorte, " + partida.getPiloto() + "!");
-        if (modoToque) {
-            montarBotoesDeAcao();
-        }
-    }
-
-    /**
-     * Sair, à direita do direcional (que fica fora da lista de botões e não se
-     * sobrepõe a ele). Não há botão Pegar: a coleta é automática.
-     */
-    private void montarBotoesDeAcao() {
-        float lado = 72;
-        float x = PAINEL_X + 188;
-        botoes.adicionar(SAIR, "Sair", x, 30, lado, lado, true);
+        // Ícone de menu no canto do painel (computador e celular): abandona a missão.
+        // O texto fica vazio: quem aparece é o ícone, desenhado por cima do botão.
+        botoes.adicionar(MENU, "", LARGURA - 18 - LADO_DO_ICONE_MENU, ALTURA - 28 - LADO_DO_ICONE_MENU,
+                LADO_DO_ICONE_MENU, LADO_DO_ICONE_MENU);
     }
 
     // ------------------------------------------------------------------
@@ -166,16 +164,8 @@ public class TelaPartida extends TelaBase {
             return;
         }
         String tocado = botaoTocado();
-        if (tocado != null) {
-            if (tocado.equals(SAIR)) {
-                pedirSaida();
-            } else {
-                executar(Comando.valueOf(tocado));
-            }
-            return;
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.BACK)) {
-            pedirSaida();
+        if (MENU.equals(tocado) || Gdx.input.isKeyJustPressed(Input.Keys.BACK)) {
+            executar(Comando.ABANDONAR);
             return;
         }
         for (int tecla : TecladoGrafico.TECLAS_DE_ACAO) {
@@ -250,17 +240,6 @@ public class TelaPartida extends TelaBase {
         }
     }
 
-    /** Primeiro toque em Sair só avisa; o segundo (dentro do prazo) abandona. */
-    private void pedirSaida() {
-        if (confirmarSaida > 0) {
-            confirmarSaida = 0;
-            executar(Comando.ABANDONAR);
-        } else {
-            confirmarSaida = PRAZO_CONFIRMAR_SAIDA;
-            adicionarMensagem("Toque em Sair de novo para abandonar.");
-        }
-    }
-
     private void executar(Comando comando) {
         if (comando.ehMovimento()) {
             rotacaoNave = rotacaoPara(comando.getDirecao());
@@ -280,8 +259,13 @@ public class TelaPartida extends TelaBase {
             naveVisualY = nave.getY();
         }
 
+        // As mensagens ficam guardadas (a tela final usa a última para explicar a derrota),
+        // mas na faixa sobre o mapa só aparece o aviso de nave cheia
         for (String mensagem : MensagensDoTurno.de(resultado, nave)) {
             adicionarMensagem(mensagem);
+        }
+        if (resultado.contem(Evento.NAVE_CHEIA)) {
+            mostrarNaFaixa("Nave cheia! Entregue no Campus para pegar mais.");
         }
         for (Som som : SonsDoTurno.de(resultado)) {
             recursos.tocar(som);
@@ -294,7 +278,9 @@ public class TelaPartida extends TelaBase {
             textosFlutuantes.add(new TextoFlutuante("+" + resultado.pontosDesembarcados(),
                     nave.getX(), nave.getY()));
         }
-        if (partida.getEstado().terminou()) {
+        if (partida.getEstado() == EstadoPartida.ABANDONADA) {
+            abandonando = TEMPO_DO_AVISO_DE_ABANDONO; // mostra "MISSÃO ABANDONADA" e volta ao menu
+        } else if (partida.getEstado().terminou()) {
             atrasoParaFim = 1.5f; // deixa o jogador ver o último quadro antes do resumo
         }
     }
@@ -313,10 +299,37 @@ public class TelaPartida extends TelaBase {
         }
     }
 
+    /** Guarda a mensagem do turno (não aparece na partida; a tela final usa a última). */
     private void adicionarMensagem(String mensagem) {
         mensagens.add(mensagem);
         while (mensagens.size() > MAXIMO_DE_MENSAGENS) {
             mensagens.remove(0);
+        }
+    }
+
+    /** Mostra um aviso na faixa sobre o mapa (some sozinho). Repetido seguido, só renova o tempo. */
+    private void mostrarNaFaixa(String mensagem) {
+        int ultima = mensagensVisiveis.size() - 1;
+        if (ultima >= 0 && mensagensVisiveis.get(ultima).equals(mensagem)) {
+            idadeDasMensagens.set(ultima, 0f);
+            return;
+        }
+        mensagensVisiveis.add(mensagem);
+        idadeDasMensagens.add(0f);
+        while (mensagensVisiveis.size() > MAXIMO_DE_MENSAGENS) {
+            mensagensVisiveis.remove(0);
+            idadeDasMensagens.remove(0);
+        }
+    }
+
+    /** Envelhece as mensagens da faixa e tira as que já ficaram o tempo delas. */
+    private void envelhecerMensagens(float delta) {
+        for (int i = 0; i < idadeDasMensagens.size(); i++) {
+            idadeDasMensagens.set(i, idadeDasMensagens.get(i) + delta);
+        }
+        while (!idadeDasMensagens.isEmpty() && idadeDasMensagens.get(0) > DURACAO_DA_MENSAGEM) {
+            idadeDasMensagens.remove(0);
+            mensagensVisiveis.remove(0);
         }
     }
 
@@ -335,11 +348,26 @@ public class TelaPartida extends TelaBase {
         batch.begin();
         desenharMapa(batch, missao, lado);
         desenharEfeitos(batch, mapa, lado);
+        if (!pausada) {
+            envelhecerMensagens(delta);
+        }
+        desenharMensagensSobreOMapa(batch);
         desenharPainel(batch, missao);
+        if (abandonando >= 0) {
+            desenharAvisoDeAbandono(batch);
+        }
         if (pausada) {
             desenharPausa(batch);
         }
         batch.end();
+
+        if (abandonando >= 0) {
+            abandonando -= delta;
+            if (abandonando < 0) {
+                voltarAoMenu();
+            }
+            return;
+        }
 
         if (atrasoParaFim >= 0) {
             atrasoParaFim -= delta;
@@ -355,7 +383,6 @@ public class TelaPartida extends TelaBase {
         naveVisualX += (nave.getX() - naveVisualX) * passo;
         naveVisualY += (nave.getY() - naveVisualY) * passo;
         flash = Math.max(0, flash - delta);
-        confirmarSaida = Math.max(0, confirmarSaida - delta);
         tempoDaChama += delta;
         chamaForte = Math.max(0, chamaForte - delta);
         Iterator<TextoFlutuante> it = textosFlutuantes.iterator();
@@ -485,18 +512,12 @@ public class TelaPartida extends TelaBase {
             return;
         }
         Mapa mapa = missao.getMapa();
-        float pulso = 0.45f + 0.35f * (float) Math.abs(Math.sin(tempoDaChama * 6));
+        float pulso = 0.55f + 0.45f * (float) Math.abs(Math.sin(tempoDaChama * 6));
         Color original = new Color(batch.getColor());
-        BitmapFont fonte = recursos.getFonteTexto();
+        Texture aviso = recursos.getIcone("prova");
         for (int[] casa : missao.getAvisosDeMeteoro()) {
-            float x = telaX(mapa, casa[0], lado);
-            float y = telaY(mapa, casa[1], lado);
-            batch.setColor(1f, 0.15f, 0.1f, pulso);
-            batch.draw(recursos.getCirculo(), x + lado * 0.1f, y + lado * 0.1f, lado * 0.8f, lado * 0.8f);
-            Color corDaFonte = new Color(fonte.getColor());
-            fonte.setColor(Color.WHITE);
-            fonte.draw(batch, "!", x, y + lado * 0.5f + fonte.getCapHeight() / 2, lado, Align.center, false);
-            fonte.setColor(corDaFonte);
+            batch.setColor(1f, 1f, 1f, pulso);
+            batch.draw(aviso, telaX(mapa, casa[0], lado), telaY(mapa, casa[1], lado), lado, lado);
         }
         batch.setColor(original);
     }
@@ -530,7 +551,45 @@ public class TelaPartida extends TelaBase {
         fonte.setColor(Color.WHITE);
     }
 
-    /** Painel da direita (HUD): estado da partida, vidas, legenda, mensagens e controles. */
+    /**
+     * Faixa preta semitransparente na parte de baixo do mapa, com as últimas
+     * mensagens (o mapa continua aparecendo atrás). Cada mensagem some sozinha
+     * depois de alguns segundos, esmaecendo no fim.
+     */
+    private void desenharMensagensSobreOMapa(SpriteBatch batch) {
+        if (mensagensVisiveis.isEmpty()) {
+            return;
+        }
+        BitmapFont fonte = recursos.getFontePequena();
+        float largura = LADO_MAPA - 40;
+        float alturaDaLinha = 24;
+        float altura = mensagensVisiveis.size() * alturaDaLinha + 16;
+        float x = MAPA_X + 20;
+        float y = MAPA_Y + 14;
+        float maisNova = idadeDasMensagens.get(idadeDasMensagens.size() - 1);
+        float transparencia = Math.min(1f, (DURACAO_DA_MENSAGEM - maisNova) / 0.6f);
+        batch.setColor(0f, 0f, 0f, 0.62f * transparencia);
+        batch.draw(recursos.getPixel(), x, y, largura, altura);
+        Color antes = new Color(fonte.getColor());
+        float linha = y + altura - 8;
+        for (int i = 0; i < mensagensVisiveis.size(); i++) {
+            float idade = idadeDasMensagens.get(i);
+            float alfa = Math.max(0f, Math.min(1f, (DURACAO_DA_MENSAGEM - idade) / 0.6f));
+            boolean ultima = i == mensagensVisiveis.size() - 1;
+            fonte.setColor(ultima ? 1f : 0.8f, ultima ? 1f : 0.8f, ultima ? 1f : 0.8f, alfa);
+            fonte.draw(batch, mensagensVisiveis.get(i), x + 12, linha, largura - 24, Align.center, false);
+            linha -= alturaDaLinha;
+        }
+        fonte.setColor(antes);
+        batch.setColor(Color.WHITE);
+    }
+
+    /**
+     * Painel da direita (HUD): só os números do jogo, com ícones. Créditos,
+     * faltas (corações), lugares da nave (livros a bordo e vagas), os 6 livros
+     * da entrega (acendem ao chegar no Campus) e, no Contra o tempo, o
+     * combustível com uma barra. Mensagens e dicas ficam na faixa sobre o mapa.
+     */
     private void desenharPainel(SpriteBatch batch, Missao missao) {
         Nave nave = missao.getNave();
         BitmapFont texto = recursos.getFonteTexto();
@@ -545,68 +604,113 @@ public class TelaPartida extends TelaBase {
         texto.draw(batch, graduacao.getSemestre().nome(), PAINEL_X, y);
         y -= 30;
         pequena.draw(batch, partida.getPiloto() + "  |  " + graduacao.getModo(), PAINEL_X, y);
-        y -= 40;
+        y -= 44;
 
-        texto.draw(batch, "Pontos: " + partida.getPontos(), PAINEL_X, y);
-        y -= 28;
-        pequena.draw(batch, "Total do curso: " + graduacao.getPontosTotais(), PAINEL_X, y);
-        y -= 26;
-        pequena.draw(batch, "Faltas:", PAINEL_X, y);
-        for (int i = 0; i < nave.getVidas(); i++) {
-            batch.draw(recursos.getVida(), PAINEL_X + 62 + i * 28, y - 20, 24, 24);
-        }
+        batch.draw(recursos.getIcone("credito"), PAINEL_X, y - 30, 34, 34);
+        texto.draw(batch, String.valueOf(partida.getPontos()), PAINEL_X + 44, y - 2);
+        pequena.draw(batch, "créditos", PAINEL_X + 44 + 8 + larguraDe(texto, String.valueOf(partida.getPontos())), y - 8);
+        y -= 40;
+        pequena.draw(batch, "Curso: " + graduacao.getPontosTotais() + " pontos  |  " + partida.getMovimentos() + " passos",
+                PAINEL_X, y);
         y -= 34;
-        texto.draw(batch, "Na nave: " + nave.getQuantidadeEmbarcada() + "/" + nave.getCapacidade(), PAINEL_X, y);
-        y -= 32;
-        texto.draw(batch, "Entregues: " + missao.getEntregues() + "/" + Semestre.DISCIPLINAS, PAINEL_X, y);
-        y -= 30;
-        if (partida.temCombustivel()) {
-            long restante = partida.getCombustivelRestanteSegundos();
-            texto.setColor(restante <= 10 ? Paleta.FLASH_COLISAO : Paleta.BORDA_MAPA);
-            texto.draw(batch, "Combustível: " + restante + " s", PAINEL_X, y);
-            texto.setColor(Color.WHITE);
-            y -= 30;
+
+        rotulo(batch, "Faltas", y);
+        y -= 24;
+        for (int i = 0; i < nave.getVidasMaximas(); i++) {
+            batch.setColor(i < nave.getVidas() ? Color.WHITE : APAGADO);
+            batch.draw(recursos.getVida(), PAINEL_X + i * 40, y - 34, 34, 34);
         }
-        pequena.draw(batch, "Movimentos: " + partida.getMovimentos()
-                + "   Tempo: " + partida.getTempoDeJogoSegundos() + "s", PAINEL_X, y);
-        y -= 26;
-        pequena.draw(batch, resumoDosPassageiros(missao), PAINEL_X, y, largura, Align.left, true);
+        batch.setColor(Color.WHITE);
         y -= 50;
 
+        rotulo(batch, "Na nave", y);
+        y -= 24;
+        for (int i = 0; i < nave.getCapacidade(); i++) {
+            float x = PAINEL_X + i * 44;
+            batch.setColor(Paleta.BORDA_BOTAO_APAGADA);
+            batch.draw(recursos.getPixel(), x, y - 38, 38, 38);
+            batch.setColor(0.06f, 0.03f, 0.10f, 1f);
+            batch.draw(recursos.getPixel(), x + 2, y - 36, 34, 34);
+            batch.setColor(Color.WHITE);
+            if (i < nave.getQuantidadeEmbarcada()) {
+                batch.draw(recursos.getImagem('L'), x + 3, y - 35, 32, 32);
+            }
+        }
+        y -= 54;
+
+        rotulo(batch, "Entregues no Campus: " + missao.getEntregues() + "/" + Semestre.DISCIPLINAS, y);
+        y -= 24;
+        for (int i = 0; i < Semestre.DISCIPLINAS; i++) {
+            batch.setColor(i < missao.getEntregues() ? Color.WHITE : APAGADO);
+            batch.draw(recursos.getImagem('L'), PAINEL_X + i * 40, y - 34, 34, 34);
+        }
+        batch.setColor(Color.WHITE);
+        y -= 50;
+
+        if (partida.temCombustivel()) {
+            long restante = partida.getCombustivelRestanteSegundos();
+            float fracao = Math.min(1f, restante / (float) graduacao.getSemestre().combustivelSegundos());
+            rotulo(batch, "Combustível", y);
+            y -= 24;
+            batch.draw(recursos.getIcone("combustivel"), PAINEL_X, y - 32, 32, 32);
+            float barraX = PAINEL_X + 40;
+            float barraLargura = largura - 100;
+            batch.setColor(Paleta.BORDA_BOTAO_APAGADA);
+            batch.draw(recursos.getPixel(), barraX, y - 26, barraLargura, 20);
+            batch.setColor(restante <= 10 ? Paleta.FLASH_COLISAO : Paleta.BORDA_MAPA);
+            batch.draw(recursos.getPixel(), barraX + 2, y - 24, (barraLargura - 4) * fracao, 16);
+            batch.setColor(Color.WHITE);
+            texto.setColor(restante <= 10 ? Paleta.FLASH_COLISAO : Color.WHITE);
+            texto.draw(batch, restante + " s", barraX + barraLargura + 8, y - 4);
+            texto.setColor(Color.WHITE);
+        }
+
+        // Ícone de menu (canto do painel): só a imagem, sem caixa de botão
+        for (BotoesDeToque.Botao b : botoes.todos()) {
+            batch.draw(recursos.getIcone("icone_menu"), b.x, b.y, b.largura, b.altura);
+        }
         if (modoToque) {
-            // Celular: sem legenda; mensagens no meio e a cruz de botões embaixo
-            y -= 5;
-            // só as 2 últimas: a cruz de botões ocupa a parte de baixo do painel
-            for (String mensagem : mensagens.subList(Math.max(0, mensagens.size() - 2), mensagens.size())) {
-                pequena.draw(batch, mensagem, PAINEL_X, y, largura, Align.left, true);
-                y -= 38;
-            }
             desenharDirecional(batch);
-            desenharBotoes(batch);
-            return;
         }
+    }
 
-        // Legenda montada a partir dos elementos da missão: imagem + descrição
-        for (Map.Entry<Character, String> item : legenda(missao).entrySet()) {
-            Texture icone = recursos.getImagem(item.getKey());
-            if (icone != null) {
-                batch.draw(icone, PAINEL_X, y - 18, 22, 22);
-            }
-            pequena.draw(batch, item.getValue(), PAINEL_X + 30, y);
-            y -= 26;
-        }
-        batch.draw(recursos.getPlataforma(), PAINEL_X, y - 18, 22, 22);
-        pequena.draw(batch, "Campus Unifor (entrega)", PAINEL_X + 30, y);
+    private static final Color APAGADO = new Color(0.3f, 0.3f, 0.35f, 0.55f);
 
-        y = 225;
-        for (String mensagem : mensagens) {
-            pequena.draw(batch, mensagem, PAINEL_X, y, largura, Align.left, true);
-            y -= 42;
-        }
+    private void rotulo(SpriteBatch batch, String texto, float y) {
+        BitmapFont pequena = recursos.getFontePequena();
+        Color antes = new Color(pequena.getColor());
+        pequena.setColor(Paleta.BORDA_MAPA);
+        pequena.draw(batch, texto, PAINEL_X, y);
+        pequena.setColor(antes);
+    }
 
-        pequena.draw(batch, "WASD/setas: mover", PAINEL_X, 80);
-        pequena.draw(batch, "Passe por cima para pegar", PAINEL_X, 60);
-        pequena.draw(batch, "ESC/Q: abandonar", PAINEL_X, 40); // só no computador (no celular há o botão Sair)
+    private static float larguraDe(BitmapFont fonte, String texto) {
+        return new GlyphLayout(fonte, texto).width;
+    }
+
+    /** Faixa preta semitransparente no meio do mapa com "MISSÃO ABANDONADA". */
+    private void desenharAvisoDeAbandono(SpriteBatch batch) {
+        batch.setColor(0f, 0f, 0f, 0.7f);
+        batch.draw(recursos.getPixel(), MAPA_X, MAPA_Y + LADO_MAPA / 2 - 70, LADO_MAPA, 140);
+        batch.setColor(Color.WHITE);
+        BitmapFont titulo = recursos.getFonteTitulo();
+        Color antes = new Color(titulo.getColor());
+        titulo.setColor(Color.SCARLET);
+        titulo.draw(batch, "MISSÃO ABANDONADA", MAPA_X, MAPA_Y + LADO_MAPA / 2 + 36, LADO_MAPA, Align.center, false);
+        titulo.setColor(antes);
+        recursos.getFontePequena().draw(batch, "Voltando ao menu...", MAPA_X, MAPA_Y + LADO_MAPA / 2 - 24, LADO_MAPA,
+                Align.center, false);
+    }
+
+    /**
+     * Fim do abandono: o semestre conta como não concluído (a Graduacao encerra
+     * o curso) e o total dos semestres já concluídos vai para o ranking e o
+     * servidor, como na tela de fim de jogo. Depois, o menu.
+     */
+    private void voltarAoMenu() {
+        graduacao.concluirSemestre(partida);
+        RegistroDoCurso.registrar(jogo, graduacao, new ArrayList<>(), situacao -> { });
+        jogo.trocarTela(new TelaMenu(jogo));
     }
 
     private void desenharPausa(SpriteBatch batch) {
@@ -617,26 +721,6 @@ public class TelaPartida extends TelaBase {
         recursos.getFonteTexto().draw(batch, "O tempo de jogo está parado.", 0, ALTURA / 2 - 10, LARGURA, Align.center, false);
         recursos.getFonteTexto().draw(batch, modoToque ? "Toque na tela para continuar" : "Aperte uma tecla para continuar",
                 0, ALTURA / 2 - 60, LARGURA, Align.center, false);
-    }
-
-    private String resumoDosPassageiros(Missao missao) {
-        Nave nave = missao.getNave();
-        if (missao.todosEmbarcados()) {
-            return "Todas a bordo! Volte ao Campus (0,0).";
-        }
-        if (nave.estaCheia()) {
-            return "Nave cheia! Entregue no Campus (0,0).";
-        }
-        return "No mapa: " + missao.getPassageiros().size() + " disciplina(s). Bordas: atravessar é grátis.";
-    }
-
-    /** Símbolo -> descrição de cada tipo presente na missão (cada elemento informa os dois). */
-    private Map<Character, String> legenda(Missao missao) {
-        Map<Character, String> legenda = new LinkedHashMap<>();
-        for (ElementoEspacial elemento : missao.getElementos()) {
-            legenda.putIfAbsent(elemento.getSimbolo(), elemento.getDescricao());
-        }
-        return legenda;
     }
 
     /** Converte a coordenada do jogo em posição na tela. O y do jogo cresce para baixo; o da tela, para cima. */
