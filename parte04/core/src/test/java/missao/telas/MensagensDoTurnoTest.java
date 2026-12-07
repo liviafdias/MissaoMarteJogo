@@ -26,8 +26,9 @@ class MensagensDoTurnoTest {
         return new Partida(missao, Dificuldade.MEDIO, "Teste", new Random(1), new RelogioAjustavel());
     }
 
+    // Alterado na fase 7: os pontos entram no desembarque, então o embarque mostra a ocupação da nave.
     @Test
-    @DisplayName("Embarque mostra o nome e os pontos do passageiro")
+    @DisplayName("Embarque mostra o nome e a ocupação da nave")
     void embarque() {
         Missao m = new Missao(new Mapa(2), new Nave("T", 2, 3));
         m.addPassageiro(new Astronauta("Astronauta 1", 1, 0));
@@ -37,11 +38,12 @@ class MensagensDoTurnoTest {
 
         List<String> mensagens = MensagensDoTurno.de(p.executar(Comando.EMBARCAR), m.getNave());
 
-        assertEquals(List.of("Astronauta 1 embarcado. +20 pontos!"), mensagens);
+        assertEquals(List.of("Astronauta 1 na nave (1/2)."), mensagens);
     }
 
+    // Texto alterado na fase 7: no tema da graduação, as vidas são faltas.
     @Test
-    @DisplayName("Colisão mostra as vidas restantes")
+    @DisplayName("Colisão mostra as faltas restantes")
     void colisao() {
         Missao m = new Missao(new Mapa(2), new Nave("T", 1, 3));
         m.addAsteroide(new Asteroide(1, 0));
@@ -50,7 +52,7 @@ class MensagensDoTurnoTest {
 
         List<String> mensagens = MensagensDoTurno.de(p.executar(Comando.MOVER_DIREITA), m.getNave());
 
-        assertEquals(List.of("Colisão! Vidas restantes: 2"), mensagens);
+        assertEquals(List.of("Colisão! Faltas restantes: 2"), mensagens);
     }
 
     @Test

@@ -18,8 +18,16 @@ import missao.dominio.Pontuacao;
  * e devolve o que aconteceu. Não lê teclado nem imprime nada, por isso pode
  * ser usada pelo console, pelo libGDX ou pelos testes.
  *
- * Ordem do turno: comando -> movimento/embarque -> inimigos -> pontuação ->
- * colisão -> vitória. Comandos recusados não consomem turno.
+ * Ordem do turno: comando -> movimento/embarque -> desembarque na base ->
+ * inimigos -> pontuação -> colisão -> vitória. Comandos recusados não
+ * consomem turno.
+ *
+ * Fase 7 ("Graduação em Marte"):
+ *  - os pontos do passageiro entram no DESEMBARQUE na base, não no embarque;
+ *  - passar pela base com passageiros a bordo desembarca todos;
+ *  - no mapa toroidal, o passo que atravessa a borda não custa ponto;
+ *  - combustível opcional (modo Contra o tempo): um limite de tempo de jogo,
+ *    medido pelo relógio injetado e descontando as pausas.
  */
 public class Partida {
 
@@ -38,15 +46,28 @@ public class Partida {
     private Duration tempoPausado = Duration.ZERO;
     private int movimentos;
     private EstadoPartida estado = EstadoPartida.EM_ANDAMENTO;
+    /** Limite de tempo de jogo (modo Contra o tempo), ou null quando não há. */
+    private final Duration combustivel;
 
     public Partida(Missao missao, Dificuldade dificuldade, String piloto, Random random, Clock relogio) {
+        this(missao, dificuldade, piloto, random, relogio, dificuldade.getPontosIniciais(), null);
+    }
+
+    /**
+     * Partida com pontos iniciais e combustível definidos de fora (um semestre).
+     *
+     * @param combustivel limite de tempo de jogo, ou null para jogar sem limite
+     */
+    public Partida(Missao missao, Dificuldade dificuldade, String piloto, Random random, Clock relogio,
+                   int pontosIniciais, Duration combustivel) {
         this.missao = missao;
         this.dificuldade = dificuldade;
         this.piloto = piloto;
-        this.pontuacao = new Pontuacao(dificuldade.getPontosIniciais());
+        this.pontuacao = new Pontuacao(pontosIniciais);
         this.random = random;
         this.relogio = relogio;
         this.inicio = relogio.instant();
+        this.combustivel = combustivel;
     }
 
     public ResultadoTurno executar(Comando comando) {
@@ -55,6 +76,9 @@ public class Partida {
         }
         if (estaPausada()) {
             retomar(); // um comando só chega com o jogador de volta: a pausa acabou
+        }
+        if (verificarCombustivel()) {
+            return new ResultadoTurno(false, List.of(Evento.SEM_COMBUSTIVEL), null);
         }
         List<Evento> eventos = new ArrayList<>();
 
@@ -65,14 +89,29 @@ public class Partida {
         }
 
         Passageiro embarcado = null;
+        List<Passageiro> desembarcados = List.of();
         if (comando.ehMovimento()) {
-            if (!missao.getNave().mover(comando.getDirecao(), missao.getMapa())) {
+            Nave nave = missao.getNave();
+            boolean atravessa = !missao.getMapa().contem(
+                    nave.getX() + comando.getDirecao().getDeltaX(), nave.getY() + comando.getDirecao().getDeltaY());
+            if (!nave.mover(comando.getDirecao(), missao.getMapa())) {
                 eventos.add(Evento.LIMITE_DO_MAPA);
                 return new ResultadoTurno(false, eventos, null);
             }
-            pontuacao.gastarMovimento();
             movimentos++;
             eventos.add(Evento.MOVEU);
+            if (atravessa) {
+                eventos.add(Evento.ATRAVESSOU_BORDA); // atravessar a borda não custa ponto
+            } else {
+                pontuacao.gastarMovimento();
+            }
+            desembarcados = missao.desembarcarNaBase();
+            if (!desembarcados.isEmpty()) {
+                for (Passageiro p : desembarcados) {
+                    pontuacao.adicionar(p.getPontuacao());
+                }
+                eventos.add(Evento.DESEMBARCOU);
+            }
         } else {
             if (missao.passageiroNaPosicaoDaNave() == null) {
                 eventos.add(Evento.SEM_PASSAGEIRO);
@@ -83,8 +122,7 @@ public class Partida {
                 eventos.add(Evento.NAVE_CHEIA);
                 return new ResultadoTurno(false, eventos, null);
             }
-            pontuacao.adicionar(embarcado.getPontuacao());
-            eventos.add(Evento.EMBARCOU);
+            eventos.add(Evento.EMBARCOU); // os pontos entram no desembarque, na base
         }
 
         missao.moverInimigos(random);
@@ -92,7 +130,7 @@ public class Partida {
         if (pontuacao.zerada()) {
             eventos.add(Evento.SEM_PONTOS);
             encerrar(EstadoPartida.DERROTA_SEM_PONTOS);
-            return new ResultadoTurno(true, eventos, embarcado);
+            return new ResultadoTurno(true, eventos, embarcado, desembarcados);
         }
 
         Nave nave = missao.getNave();
@@ -102,7 +140,7 @@ public class Partida {
             if (nave.semVidas()) {
                 eventos.add(Evento.SEM_VIDAS);
                 encerrar(EstadoPartida.DERROTA_SEM_VIDAS);
-                return new ResultadoTurno(true, eventos, embarcado);
+                return new ResultadoTurno(true, eventos, embarcado, desembarcados);
             }
         }
 
@@ -110,7 +148,33 @@ public class Partida {
             eventos.add(Evento.VITORIA);
             encerrar(EstadoPartida.VITORIA);
         }
-        return new ResultadoTurno(true, eventos, embarcado);
+        return new ResultadoTurno(true, eventos, embarcado, desembarcados);
+    }
+
+    /**
+     * Modo Contra o tempo: encerra a partida se o combustível acabou.
+     * A tela chama a cada quadro (o tempo passa mesmo sem comandos).
+     * Devolve true no momento em que o combustível acaba.
+     */
+    public boolean verificarCombustivel() {
+        if (combustivel == null || estado.terminou() || tempoDeJogo().compareTo(combustivel) < 0) {
+            return false;
+        }
+        encerrar(EstadoPartida.DERROTA_SEM_COMBUSTIVEL);
+        return true;
+    }
+
+    public boolean temCombustivel() {
+        return combustivel != null;
+    }
+
+    /** Segundos de combustível restantes (arredondados para cima), ou -1 sem limite de tempo. */
+    public long getCombustivelRestanteSegundos() {
+        if (combustivel == null) {
+            return -1;
+        }
+        long restanteMs = combustivel.minus(tempoDeJogo()).toMillis();
+        return restanteMs <= 0 ? 0 : (restanteMs + 999) / 1000;
     }
 
     private void encerrar(EstadoPartida estadoFinal) {
@@ -164,13 +228,18 @@ public class Partida {
         return estado;
     }
 
+    /** Passageiros entregues na base (fase 7: resgatar é desembarcar no Campus). */
     public int getPassageirosResgatados() {
-        return missao.getNave().getQuantidadeEmbarcada();
+        return missao.getEntregues();
     }
 
     /** Duração em segundos, até agora ou até o fim da partida, descontando as pausas. */
     public long getTempoDeJogoSegundos() {
+        return tempoDeJogo().getSeconds();
+    }
+
+    private Duration tempoDeJogo() {
         Instant ate = fim != null ? fim : (pausadaEm != null ? pausadaEm : relogio.instant());
-        return Duration.between(inicio, ate).minus(tempoPausado).getSeconds();
+        return Duration.between(inicio, ate).minus(tempoPausado);
     }
 }

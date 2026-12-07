@@ -16,15 +16,16 @@ import com.badlogic.gdx.utils.Align;
 
 import missao.aplicacao.Comando;
 import missao.aplicacao.Evento;
+import missao.aplicacao.Graduacao;
 import missao.aplicacao.Partida;
 import missao.aplicacao.ResultadoTurno;
-import missao.dominio.Dificuldade;
 import missao.dominio.Direcao;
+import missao.dominio.Disciplina;
 import missao.dominio.ElementoEspacial;
 import missao.dominio.Mapa;
 import missao.dominio.Missao;
 import missao.dominio.Nave;
-import missao.dominio.Passageiro;
+import missao.dominio.Semestre;
 
 /**
  * Tela da partida. Faz três coisas, e só elas:
@@ -46,6 +47,12 @@ import missao.dominio.Passageiro;
  *    encerrar a missão; o botão Voltar do Android faz o mesmo;
  *  - quando o app vai para segundo plano, a partida é pausada (o tempo para
  *    de contar) e, na volta, a tela espera um toque para continuar.
+ *
+ * Fase 7 ("Graduação em Marte"): a partida é um semestre da Graduacao. A
+ * tela mostra os livros com o valor por cima, a mochila (x/capacidade), as
+ * entregas, o combustível do modo Contra o tempo e o "teleporte" da nave ao
+ * atravessar a borda. Quem decide tudo continua sendo a Partida: a tela só
+ * pergunta, a cada quadro, se o combustível acabou (verificarCombustivel).
  */
 public class TelaPartida extends TelaBase {
 
@@ -60,6 +67,7 @@ public class TelaPartida extends TelaBase {
     private static final float PRAZO_CONFIRMAR_SAIDA = 2.5f;
     private static final String SAIR = "SAIR";
 
+    private final Graduacao graduacao;
     private final Partida partida;
     private final List<String> mensagens = new ArrayList<>();
     private final List<TextoFlutuante> textosFlutuantes = new ArrayList<>();
@@ -76,13 +84,14 @@ public class TelaPartida extends TelaBase {
     private float confirmarSaida;
     private boolean pausada;
 
-    public TelaPartida(JogoMissaoMarte jogo, String piloto, Mapa mapa, Dificuldade dificuldade) {
+    public TelaPartida(JogoMissaoMarte jogo, Graduacao graduacao, Partida partida) {
         super(jogo);
-        Missao missao = jogo.getGerador().gerar(mapa, dificuldade);
-        this.partida = new Partida(missao, dificuldade, piloto, jogo.getRandom(), jogo.getRelogio());
+        this.graduacao = graduacao;
+        this.partida = partida;
+        Missao missao = partida.getMissao();
         naveVisualX = missao.getNave().getX();
         naveVisualY = missao.getNave().getY();
-        mensagens.add("Boa missão, " + piloto + "!");
+        mensagens.add(graduacao.getSemestre().nome() + ": boa sorte, " + partida.getPiloto() + "!");
         if (modoToque) {
             montarCruz();
         }
@@ -126,6 +135,13 @@ public class TelaPartida extends TelaBase {
     @Override
     protected void tratarEntrada() {
         if (partida.getEstado().terminou()) {
+            return;
+        }
+        // Contra o tempo: o combustível acaba mesmo sem nenhum comando (a regra está na Partida)
+        if (!pausada && partida.verificarCombustivel()) {
+            adicionarMensagem("Combustível esgotado!");
+            recursos.tocar(Som.DERROTA);
+            atrasoParaFim = 1.5f;
             return;
         }
         if (pausada) {
@@ -173,6 +189,11 @@ public class TelaPartida extends TelaBase {
         }
         ResultadoTurno resultado = partida.executar(comando);
         Nave nave = partida.getMissao().getNave();
+        if (resultado.contem(Evento.ATRAVESSOU_BORDA)) {
+            // "teleporte": sem deslizar pelo mapa inteiro
+            naveVisualX = nave.getX();
+            naveVisualY = nave.getY();
+        }
 
         for (String mensagem : MensagensDoTurno.de(resultado, nave)) {
             adicionarMensagem(mensagem);
@@ -183,8 +204,8 @@ public class TelaPartida extends TelaBase {
         if (resultado.contem(Evento.COLISAO)) {
             flash = DURACAO_FLASH;
         }
-        if (resultado.contem(Evento.EMBARCOU)) {
-            textosFlutuantes.add(new TextoFlutuante("+" + resultado.embarcado().getPontuacao(),
+        if (resultado.contem(Evento.DESEMBARCOU)) {
+            textosFlutuantes.add(new TextoFlutuante("+" + resultado.pontosDesembarcados(),
                     nave.getX(), nave.getY()));
         }
         if (partida.getEstado().terminou()) {
@@ -237,7 +258,7 @@ public class TelaPartida extends TelaBase {
         if (atrasoParaFim >= 0) {
             atrasoParaFim -= delta;
             if (atrasoParaFim < 0) {
-                jogo.trocarTela(new TelaFimDeJogo(jogo, partida, new ArrayList<>(mensagens)));
+                jogo.trocarTela(new TelaFimDeJogo(jogo, graduacao, partida, new ArrayList<>(mensagens)));
             }
         }
     }
@@ -283,6 +304,9 @@ public class TelaPartida extends TelaBase {
             if (imagem != null) {
                 batch.draw(imagem, telaX(mapa, elemento.getX(), lado), telaY(mapa, elemento.getY(), lado), lado, lado);
             }
+            if (elemento instanceof Disciplina) {
+                desenharValorDoLivro(batch, (Disciplina) elemento, mapa, lado);
+            }
         }
 
         Texture imagemNave = recursos.getImagem(nave.getSimbolo());
@@ -290,6 +314,17 @@ public class TelaPartida extends TelaBase {
         float ny = MAPA_Y + (mapa.getMax() - naveVisualY) * lado;
         batch.draw(imagemNave, nx, ny, lado / 2, lado / 2, lado, lado, 1f, 1f, rotacaoNave,
                 0, 0, imagemNave.getWidth(), imagemNave.getHeight(), false, false);
+    }
+
+    /** O valor da disciplina escrito na etiqueta do livro. */
+    private void desenharValorDoLivro(SpriteBatch batch, Disciplina livro, Mapa mapa, float lado) {
+        BitmapFont fonte = recursos.getFontePequena();
+        Color original = new Color(fonte.getColor());
+        fonte.setColor(Paleta.TEXTO_LIVRO);
+        float x = telaX(mapa, livro.getX(), lado) + lado * 0.08f;
+        float y = telaY(mapa, livro.getY(), lado) + lado * 0.5f + fonte.getCapHeight() / 2;
+        fonte.draw(batch, String.valueOf(livro.getPontuacao()), x, y, lado, Align.center, false);
+        fonte.setColor(original);
     }
 
     private void desenharEfeitos(SpriteBatch batch, Mapa mapa, float lado) {
@@ -322,21 +357,31 @@ public class TelaPartida extends TelaBase {
         batch.setColor(Color.WHITE);
 
         float y = ALTURA - 40;
-        texto.draw(batch, partida.getPiloto(), PAINEL_X, y);
+        texto.draw(batch, graduacao.getSemestre().nome(), PAINEL_X, y);
         y -= 30;
-        pequena.draw(batch, "Dificuldade: " + partida.getDificuldade(), PAINEL_X, y);
+        pequena.draw(batch, partida.getPiloto() + "  |  " + graduacao.getModo(), PAINEL_X, y);
         y -= 40;
 
         texto.draw(batch, "Pontos: " + partida.getPontos(), PAINEL_X, y);
-        y -= 34;
+        y -= 28;
+        pequena.draw(batch, "Total do curso: " + graduacao.getPontosTotais(), PAINEL_X, y);
+        y -= 26;
+        pequena.draw(batch, "Faltas:", PAINEL_X, y);
         for (int i = 0; i < nave.getVidas(); i++) {
-            batch.draw(recursos.getVida(), PAINEL_X + i * 30, y - 24, 26, 26);
+            batch.draw(recursos.getVida(), PAINEL_X + 62 + i * 28, y - 20, 24, 24);
         }
-        y -= 38;
-        texto.draw(batch, "A bordo: " + nave.getQuantidadeEmbarcada() + "/" + nave.getCapacidade(), PAINEL_X, y);
+        y -= 34;
+        texto.draw(batch, "Na nave: " + nave.getQuantidadeEmbarcada() + "/" + nave.getCapacidade(), PAINEL_X, y);
         y -= 32;
-        texto.draw(batch, "Restantes: " + missao.getPassageiros().size(), PAINEL_X, y);
+        texto.draw(batch, "Entregues: " + missao.getEntregues() + "/" + Semestre.DISCIPLINAS, PAINEL_X, y);
         y -= 30;
+        if (partida.temCombustivel()) {
+            long restante = partida.getCombustivelRestanteSegundos();
+            texto.setColor(restante <= 10 ? Paleta.FLASH_COLISAO : Paleta.BORDA_MAPA);
+            texto.draw(batch, "Combustível: " + restante + " s", PAINEL_X, y);
+            texto.setColor(Color.WHITE);
+            y -= 30;
+        }
         pequena.draw(batch, "Movimentos: " + partida.getMovimentos()
                 + "   Tempo: " + partida.getTempoDeJogoSegundos() + "s", PAINEL_X, y);
         y -= 26;
@@ -346,7 +391,8 @@ public class TelaPartida extends TelaBase {
         if (modoToque) {
             // Celular: sem legenda; mensagens no meio e a cruz de botões embaixo
             y -= 5;
-            for (String mensagem : mensagens) {
+            // só as 2 últimas: a cruz de botões ocupa a parte de baixo do painel
+            for (String mensagem : mensagens.subList(Math.max(0, mensagens.size() - 2), mensagens.size())) {
                 pequena.draw(batch, mensagem, PAINEL_X, y, largura, Align.left, true);
                 y -= 38;
             }
@@ -364,7 +410,7 @@ public class TelaPartida extends TelaBase {
             y -= 26;
         }
         batch.draw(recursos.getPlataforma(), PAINEL_X, y - 18, 22, 22);
-        pequena.draw(batch, "Plataforma de pouso", PAINEL_X + 30, y);
+        pequena.draw(batch, "Campus Unifor (entrega)", PAINEL_X + 30, y);
 
         y = 225;
         for (String mensagem : mensagens) {
@@ -388,20 +434,14 @@ public class TelaPartida extends TelaBase {
     }
 
     private String resumoDosPassageiros(Missao missao) {
+        Nave nave = missao.getNave();
         if (missao.todosEmbarcados()) {
-            return "Todos a bordo! Volte à plataforma (0,0).";
+            return "Todas a bordo! Volte ao Campus (0,0).";
         }
-        Map<String, Integer> contagem = new LinkedHashMap<>();
-        for (Passageiro p : missao.getPassageiros()) {
-            contagem.merge(p.getTipo(), 1, Integer::sum);
+        if (nave.estaCheia()) {
+            return "Nave cheia! Entregue no Campus (0,0).";
         }
-        StringBuilder resumo = new StringBuilder("A resgatar: ");
-        String separador = "";
-        for (Map.Entry<String, Integer> entrada : contagem.entrySet()) {
-            resumo.append(separador).append(entrada.getValue()).append("x ").append(entrada.getKey());
-            separador = ", ";
-        }
-        return resumo.toString();
+        return "No mapa: " + missao.getPassageiros().size() + " disciplina(s). Bordas: atravessar é grátis.";
     }
 
     /** Símbolo -> descrição de cada tipo presente na missão (cada elemento informa os dois). */

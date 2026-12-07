@@ -30,22 +30,30 @@ public final class MensagensDoTurno {
                     mensagens.add("Nave cheia, não foi possível embarcar.");
                     break;
                 case EMBARCOU:
-                    mensagens.add(String.format("%s embarcado. +%d pontos!",
-                            resultado.embarcado().getNome(), resultado.embarcado().getPontuacao()));
+                    mensagens.add(String.format("%s na nave (%d/%d).",
+                            resultado.embarcado().getNome(), nave.getQuantidadeEmbarcada(), nave.getCapacidade()));
+                    break;
+                case DESEMBARCOU:
+                    int quantidade = resultado.desembarcados().size();
+                    mensagens.add(String.format("%d %s no Campus! +%d",
+                            quantidade, quantidade == 1 ? "entregue" : "entregues", resultado.pontosDesembarcados()));
                     break;
                 case COLISAO:
                     if (!resultado.contem(Evento.SEM_VIDAS)) {
-                        mensagens.add(String.format("Colisão! Vidas restantes: %d", nave.getVidas()));
+                        mensagens.add(String.format("Colisão! Faltas restantes: %d", nave.getVidas()));
                     }
                     break;
                 case SEM_VIDAS:
-                    mensagens.add("Colisão! Vidas zeradas. Game over!");
+                    mensagens.add("Colisão! Reprovado por faltas!");
                     break;
                 case SEM_PONTOS:
-                    mensagens.add("Pontuação zerada. Game over!");
+                    mensagens.add("Sem créditos para continuar!");
+                    break;
+                case SEM_COMBUSTIVEL:
+                    mensagens.add("Combustível esgotado!");
                     break;
                 case VITORIA:
-                    mensagens.add("Todos os passageiros embarcados e nave pousada. Missão concluída!");
+                    mensagens.add("Todas as disciplinas entregues. Semestre concluído!");
                     break;
                 case ABANDONOU:
                     mensagens.add("Missão abandonada.");

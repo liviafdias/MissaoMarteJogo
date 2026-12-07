@@ -375,7 +375,7 @@ O comportamento do jogo não mudou: as mesmas 2.000 partidas automáticas com se
 | `GeradorDeMissao.criarPassageiro` usa `switch`: um novo tipo de passageiro exige alterar essa classe (OCP parcial) | Lista de fábricas de passageiro | **Pendente:** decidir junto com a melhoria livre da Sprint 4 |
 | `Teclado` usa `switch` para traduzir teclas | Tabela tecla → comando | Mantido de propósito: ganho pequeno, e no Android o toque terá seu próprio tradutor |
 | `Missao` acumula várias regras (ocupação, colisão, embarque, movimento dos inimigos, vitória) e tende a crescer | Extrair, se crescer, as regras de movimento dos inimigos e de colisão | Mantido de propósito: ainda é coesa; dividir agora complicaria sem necessidade |
-| Depois de 20 sorteios sem casa livre, o inimigo pode ficar sobre outro elemento (raro: ~0,02% dos movimentos em 3.000 cenários testados) | Sortear apenas entre as casas livres | Pendente |
+| Depois de 20 sorteios sem casa livre, o inimigo pode ficar sobre outro elemento (raro: ~0,02% dos movimentos em 3.000 cenários testados) | Sortear apenas entre as casas livres | **Resolvido na fase 7 (parte04):** sem casa livre, o inimigo fica onde estava (seção 16.8) |
 
 ## 12. Build e testes (MM-03)
 
@@ -835,12 +835,64 @@ Todos sem janela gráfica, sem rede e sem relógio real (o tempo vem de `Relogio
 
 ### 16.7 Fases da melhoria
 
-| Fase | Conteúdo | Issue |
+Cada fase é um commit próprio (`fase_07.N: ...`). Só as duas primeiras têm issue no Kanban; as demais ficam registradas pelos commits.
+
+| Fase | Conteúdo | Registro |
 |---|---|---|
 | fase_07.1 | Este planejamento | MM-13 |
 | fase_07.2 | Núcleo: modos, semestres, desembarque, travessia, tela de objetivo, combustível, pontos acumulados, Formatura, textos do tema, livro com valor; testes CT-01 a CT-18 | MM-14 |
-| fase_07.3 | Direcional de toque: segurar para andar, parando ao bater ou embarcar; segurar a tecla no PC faz o mesmo | nova |
-| fase_07.4 | Menu: História, Controles e Opções (sons, vibração, música) | nova |
-| fase_07.5 | Foguinho animado e nave "batida" a cada falta | nova |
-| fase_07.6 | Época de avaliação (inimigos perseguidores) e Semana de provas (chuva de meteoros) | nova |
-| fase_07.7 | Visual inspirado em arcade (linhas néon) e imagens do tema | nova |
+| fase_07.3 | Direcional de toque: segurar para andar, parando ao bater ou embarcar; segurar a tecla no PC faz o mesmo | commit |
+| fase_07.4 | Menu: História, Controles e Opções (sons, vibração, música) | commit |
+| fase_07.5 | Foguinho animado e nave "batida" a cada falta | commit |
+| fase_07.6 | Época de avaliação (inimigos perseguidores) e Semana de provas (chuva de meteoros) | commit |
+| fase_07.7 | Visual inspirado em arcade (linhas néon) e imagens do tema | commit |
+
+### 16.8 Implementação (fase_07.2, MM-14)
+
+**Como ficou cada camada:**
+
+| Camada | O que foi feito |
+|---|---|
+| Domínio | `Mapa.toroidal(...)`, com `ajustar` e `distancia` considerando o atalho pela borda; `Nave.mover` atravessando a borda; `Nave.desembarcarTodos` e `Missao.desembarcarNaBase` com o contador de entregues; novas classes `Disciplina`, `Semestre`, `GradeDoCurso` e `ProvaSurpresa` |
+| Aplicação | `Partida` com créditos e combustível vindos de fora, travessia grátis, desembarque e `verificarCombustivel()`; eventos `DESEMBARCOU`, `ATRAVESSOU_BORDA` e `SEM_COMBUSTIVEL`; estado `DERROTA_SEM_COMBUSTIVEL`; `ModoDeJogo`; `Graduacao`; `GeradorDeMissao.gerar(Semestre)`, com busca em largura para a viabilidade; `EntradaRanking.daGraduacao` e `ResultadoOnline.daGraduacao` |
+| Telas | `TelaConfiguracao` (nome + modo), `TelaObjetivoDoSemestre` (nova), `TelaPartida` (livro com valor, painel do semestre, combustível, "teleporte" na borda), `TelaFimDeJogo` (semestre concluído, Formatura, motivo da derrota, curso trancado) e novos textos e sons |
+| Recursos | `livro.png`, gerado pelo `GeradorDeAssets` (capa azul com etiqueta, onde o jogo escreve o valor) |
+
+**Mudança em relação ao plano — inimigos dos semestres (decisão minha, Claude).** Uma simulação de partidas inteiras com um "jogador robô" mostrou que o inimigo original, que **salta para qualquer casa** a cada turno, causa reprovações por puro azar: 21% no 8º semestre, sem chance de desviar. Para atender o pedido de "nenhum nível impossível", os semestres usam a **`ProvaSurpresa`**, um inimigo que **anda uma casa por turno**. Com um jogador que desvia (evita a casa do inimigo e as vizinhas), a vitória por semestre ficou entre **99% e 100%**, e a dificuldade passou a depender da habilidade. A `Missao` não mudou de regra (polimorfismo: só o `mover` é diferente). O `Inimigo` original continua igual para as partidas antigas.
+
+**Correção junto:** a `Missao` agora refaz o sorteio do inimigo **a partir da casa original**. Antes, cada nova tentativa partia da casa recusada, e uma prova que anda uma casa acabaria andando duas. Se não houver casa livre, o inimigo fica onde estava. Isso também resolve a limitação antiga da seção 11.
+
+**Simulação final** (400 semestres por linha, "jogador robô" que desvia, 40 créditos):
+
+| Semestre | 1º | 2º | 3º | 4º | 5º | 6º | 7º | 8º |
+|---|---|---|---|---|---|---|---|---|
+| Vitória | 100% | 100% | 100% | 100% | 99% | 99% | 99% | 99% |
+| Movimentos médios | 36 | 38 | 38 | 41 | 48 | 51 | 51 | 53 |
+
+Ninguém perdeu por falta de créditos. No Contra o tempo, os 53 movimentos do 8º semestre levam cerca de 35 s para um jogador "comum" (2 movimentos/s com 30% de desvios), dentro dos 50 s de combustível.
+
+**Testes:** 129 no total (100 antigos e 29 novos), todos passando.
+
+| Classe de teste | Casos |
+|---|---|
+| `MapaToroidalTest` | CT-01, CT-02 e a distância pela borda |
+| `DesembarqueTest` | CT-03 a CT-08 |
+| `CombustivelTest` | CT-09 a CT-11, com `RelogioAjustavel` (sem relógio real) |
+| `GraduacaoTest` | CT-12 e CT-13, combustível por modo e trancamento (com um gerador de teste) |
+| `GradeDoCursoTest` | CT-14 e CT-16 |
+| `GeradorDeSemestreTest` | CT-15: 8 semestres × 60 sorteios, e um livro cercado tornando o semestre impossível |
+| `MensagensDaGraduacaoTest` | CT-17 |
+| `ProvaSurpresaTest` | Anda uma casa por turno; cercada, fica parada |
+
+**Testes antigos alterados (CT-18), todos previstos em 16.6:**
+
+| Teste | Antes | Agora | Motivo |
+|---|---|---|---|
+| `PartidaTest` — embarque | Pontos somavam no embarque | Somam no desembarque | Regra nova dos pontos |
+| `MensagensDoTurnoTest` — embarque | "+20 pontos!" | "na nave (1/2)" | Os pontos aparecem no desembarque |
+| `MensagensDoTurnoTest` — colisão | "Vidas restantes" | "Faltas restantes" | Tema da graduação |
+| `SonsDoTurnoTest` — vitória | Mover, Vitória | Mover, **Embarcar**, Vitória | Chegar à base toca o som do desembarque |
+
+Os outros 96 testes antigos continuam iguais e passando, incluindo a borda bloqueando no mapa antigo e a vitória com o mesmo total de pontos.
+
+**Ranking e servidor:** nenhum contrato mudou. A graduação vai com a pontuação total e a dificuldade equivalente ao último semestre jogado. Como o servidor aceita no máximo 10 resgates por partida, vão as disciplinas entregues no último semestre (0 a 6). No servidor, a graduação conta como "vitória" se ao menos um semestre foi concluído, já que o total só soma semestres vencidos.

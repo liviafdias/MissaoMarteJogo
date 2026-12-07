@@ -47,15 +47,27 @@ public class Nave extends ElementoEspacial {
     /**
      * Move a nave respeitando os limites do mapa.
      * Retorna false quando o movimento sairia da área jogável.
+     * No mapa toroidal, sair por uma borda leva à borda oposta (e o movimento acontece).
      */
     public boolean mover(Direcao direcao, Mapa mapa) {
         int novoX = getX() + direcao.getDeltaX();
         int novoY = getY() + direcao.getDeltaY();
         if (!mapa.contem(novoX, novoY)) {
-            return false;
+            if (!mapa.ehToroidal()) {
+                return false;
+            }
+            novoX = mapa.ajustar(novoX);
+            novoY = mapa.ajustar(novoY);
         }
         setPosicao(novoX, novoY);
         return true;
+    }
+
+    /** Esvazia a nave e devolve quem estava a bordo (desembarque no Campus). */
+    public List<Passageiro> desembarcarTodos() {
+        List<Passageiro> desembarcados = new ArrayList<>(passageiros);
+        passageiros.clear();
+        return desembarcados;
     }
 
     public boolean embarcar(Passageiro passageiro) {

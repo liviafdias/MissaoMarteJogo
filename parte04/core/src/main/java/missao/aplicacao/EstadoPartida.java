@@ -5,6 +5,7 @@ public enum EstadoPartida {
     VITORIA,
     DERROTA_SEM_PONTOS,
     DERROTA_SEM_VIDAS,
+    DERROTA_SEM_COMBUSTIVEL,
     ABANDONADA;
 
     public boolean terminou() {

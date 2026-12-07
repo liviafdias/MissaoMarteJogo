@@ -9,6 +9,8 @@ final class Paleta {
     static final Color BORDA_MAPA = new Color(0.95f, 0.55f, 0.10f, 1f);
     static final Color FLASH_COLISAO = new Color(1f, 0.15f, 0.1f, 1f);
     static final Color TEXTO_GANHO = new Color(0.55f, 1f, 0.45f, 1f);
+    /** Valor escrito na etiqueta do livro (fase 7). */
+    static final Color TEXTO_LIVRO = new Color(0.12f, 0.20f, 0.45f, 1f);
     /** Botões de toque: fundo, fundo do botão em destaque e borda. */
     static final Color FUNDO_BOTAO = new Color(0.20f, 0.12f, 0.28f, 0.95f);
     static final Color FUNDO_BOTAO_DESTAQUE = new Color(0.55f, 0.18f, 0.12f, 0.95f);

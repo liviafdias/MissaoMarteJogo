@@ -24,6 +24,7 @@ public final class SonsDoTurno {
                     sons.add(Som.MOVER);
                     break;
                 case EMBARCOU:
+                case DESEMBARCOU:
                     sons.add(Som.EMBARCAR);
                     break;
                 case COLISAO:
@@ -39,6 +40,7 @@ public final class SonsDoTurno {
                     break;
                 case SEM_VIDAS:
                 case SEM_PONTOS:
+                case SEM_COMBUSTIVEL:
                     sons.add(Som.DERROTA);
                     break;
                 default:

@@ -90,9 +90,10 @@ class PartidaTest {
         assertEquals(30, p.getPontos());
     }
 
+    // Alterado na fase 7 (arquitetura.md, 16.6): os pontos entram no DESEMBARQUE na base, não mais no embarque.
     @Test
-    @DisplayName("Embarcar soma os pontos do passageiro")
-    void embarcarSomaPontos() {
+    @DisplayName("Embarcar não soma pontos; o valor entra ao desembarcar na base")
+    void embarcarSomaPontosNoDesembarque() {
         Missao m = missao(2, 3);
         Astronauta astronauta = new Astronauta("A", 1, 0);
         m.addPassageiro(astronauta);
@@ -104,7 +105,11 @@ class PartidaTest {
 
         assertTrue(r.contem(Evento.EMBARCOU));
         assertSame(astronauta, r.embarcado());
-        assertEquals(29 + 20, p.getPontos());
+        assertEquals(29, p.getPontos(), "embarcar não soma pontos");
+
+        ResultadoTurno volta = p.executar(Comando.MOVER_ESQUERDA);
+        assertTrue(volta.contem(Evento.DESEMBARCOU));
+        assertEquals(28 + 20, p.getPontos(), "o valor do astronauta entra no desembarque");
     }
 
     @Test

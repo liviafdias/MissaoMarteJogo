@@ -14,5 +14,11 @@ public enum Evento {
     SEM_VIDAS,
     SEM_PONTOS,
     VITORIA,
-    ABANDONOU
+    ABANDONOU,
+    /** Fase 7: passageiros desembarcados na base (Campus). */
+    DESEMBARCOU,
+    /** Fase 7: a nave saiu por uma borda e entrou pela oposta (mapa toroidal). */
+    ATRAVESSOU_BORDA,
+    /** Fase 7: o combustível do modo Contra o tempo acabou. */
+    SEM_COMBUSTIVEL
 }

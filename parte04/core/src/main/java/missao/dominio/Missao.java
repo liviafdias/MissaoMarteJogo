@@ -20,6 +20,7 @@ public class Missao {
     private final List<Asteroide> asteroides = new ArrayList<>();
     private final List<Inimigo> inimigos = new ArrayList<>();
     private int totalDePassageiros;
+    private int entregues;
 
     public Missao(Mapa mapa, Nave nave) {
         this.mapa = mapa;
@@ -49,6 +50,24 @@ public class Missao {
 
     public int getTotalDePassageiros() {
         return totalDePassageiros;
+    }
+
+    /** Passageiros já desembarcados na base (Campus). */
+    public int getEntregues() {
+        return entregues;
+    }
+
+    /**
+     * Desembarca na base todos os passageiros a bordo (fase 7). Só acontece com
+     * a nave na base; devolve quem desembarcou (lista vazia se ninguém).
+     */
+    public List<Passageiro> desembarcarNaBase() {
+        if (!mapa.ehBase(nave.getX(), nave.getY())) {
+            return List.of();
+        }
+        List<Passageiro> desembarcados = nave.desembarcarTodos();
+        entregues += desembarcados.size();
+        return desembarcados;
     }
 
     public void addPassageiro(Passageiro p) {
@@ -122,11 +141,18 @@ public class Missao {
      */
     public void moverInimigos(Random random) {
         for (Inimigo inimigo : inimigos) {
+            int origemX = inimigo.getX();
+            int origemY = inimigo.getY();
             int tentativas = 0;
             do {
+                // cada tentativa parte da casa original (importa para quem anda uma casa por vez)
+                inimigo.setPosicao(origemX, origemY);
                 inimigo.mover(random, mapa);
                 tentativas++;
             } while (posicaoBloqueadaParaInimigo(inimigo) && tentativas < TENTATIVAS_MOVIMENTO_INIMIGO);
+            if (posicaoBloqueadaParaInimigo(inimigo)) {
+                inimigo.setPosicao(origemX, origemY); // sem casa livre: fica onde estava neste turno
+            }
         }
     }
 

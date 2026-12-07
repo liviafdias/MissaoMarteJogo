@@ -69,6 +69,7 @@ public class Recursos implements Disposable {
         registrarImagem('A', "astronauta.png");
         registrarImagem('o', "asteroide.png");
         registrarImagem('+', "inimigo.png");
+        registrarImagem('L', "livro.png"); // fase 7: disciplina
         terreno = carregar("terreno.png");
         plataforma = carregar("plataforma.png");
         vida = carregar("vida.png");

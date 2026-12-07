@@ -48,6 +48,7 @@ public class GeradorDeAssets {
         salvar(plataforma(), imagens, "plataforma.png");
         salvar(terreno(), imagens, "terreno.png");
         salvar(coracao(), imagens, "vida.png");
+        salvar(livro(), imagens, "livro.png"); // fase 7: disciplina (o valor é escrito por cima no jogo)
 
         wav(sons, "mover.wav", tom(0.06, 520, 620, 0.35));
         wav(sons, "embarcar.wav", juntar(tom(0.08, 660, 660, 0.5), tom(0.08, 880, 880, 0.5), tom(0.12, 1320, 1320, 0.45)));
@@ -205,6 +206,29 @@ public class GeradorDeAssets {
         g.setStroke(new BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.drawLine(24, 18, 24, 46);
         g.drawLine(24, 46, 42, 46);
+        g.dispose();
+        return img;
+    }
+
+    /** Livro de capa azul com uma etiqueta clara no centro, onde o jogo escreve o valor. */
+    private static BufferedImage livro() {
+        BufferedImage img = nova();
+        Graphics2D g = pincel(img);
+        // páginas (aparecem à direita e embaixo da capa)
+        g.setColor(new Color(240, 236, 220));
+        g.fill(new RoundRectangle2D.Double(14, 10, 42, 48, 6, 6));
+        // capa
+        g.setColor(new Color(40, 95, 205));
+        g.fill(new RoundRectangle2D.Double(9, 6, 42, 48, 8, 8));
+        // lombada
+        g.setColor(new Color(25, 60, 140));
+        g.fill(new RoundRectangle2D.Double(9, 6, 9, 48, 6, 6));
+        // etiqueta para o valor
+        g.setColor(new Color(255, 248, 225));
+        g.fill(new RoundRectangle2D.Double(21, 17, 26, 24, 6, 6));
+        g.setColor(new Color(245, 150, 30));
+        g.setStroke(new BasicStroke(2f));
+        g.draw(new RoundRectangle2D.Double(21, 17, 26, 24, 6, 6));
         g.dispose();
         return img;
     }

@@ -57,7 +57,8 @@ class SonsDoTurnoTest {
         assertEquals(List.of(Som.LIMITE), SonsDoTurno.de(p.executar(Comando.EMBARCAR)));
         p.executar(Comando.MOVER_DIREITA);
         assertEquals(List.of(Som.EMBARCAR), SonsDoTurno.de(p.executar(Comando.EMBARCAR)));
-        assertEquals(List.of(Som.MOVER, Som.VITORIA), SonsDoTurno.de(p.executar(Comando.MOVER_ESQUERDA)));
+        // Fase 7: chegar à base desembarca o passageiro (som de embarque) antes da vitória
+        assertEquals(List.of(Som.MOVER, Som.EMBARCAR, Som.VITORIA), SonsDoTurno.de(p.executar(Comando.MOVER_ESQUERDA)));
     }
 
     @Test

@@ -34,7 +34,7 @@ Uma biblioteca Java para jogos que roda o mesmo código em desktop, Android, iOS
 | Comando | O que faz |
 |---|---|
 | `.\gradlew.bat desktop:run` | **Abre o jogo** em uma janela |
-| `.\gradlew.bat core:test` | Roda os 90 testes (regras, teclas, mensagens, sons e comunicação com o servidor), sem abrir janela |
+| `.\gradlew.bat core:test` | Roda os 129 testes (regras, semestres, combustível, toque, mensagens, sons e comunicação com o servidor), sem abrir janela |
 | `.\gradlew.bat android:assembleDebug` | **Gera o APK de depuração** em `android\build\outputs\apk\debug\android-debug.apk` |
 | `.\gradlew.bat android:installDebug` | Gera e instala o APK no emulador/celular conectado |
 | `.\gradlew.bat build` | Compila todos os módulos e roda os testes |
@@ -108,12 +108,25 @@ As capturas de tela do teste ficam em `docs/evidencias/android/`. A tabela abaix
 | `jlink executable ... does not exist` ao compilar o módulo android | O Android Studio criou `gradle/gradle-daemon-jvm.properties` pedindo "qualquer Java 25", e o Gradle escolheu um **JRE** (o Java embutido na extensão Java do VS Code), que não tem a ferramenta `jlink` exigida pelo plugin Android | Em **File > Settings > Build, Execution, Deployment > Build Tools > Gradle**, mudar **Gradle JVM criteria > Version** para **21** e sincronizar. O Gradle usa um JDK 21 instalado ou baixa um automaticamente. O arquivo `gradle/gradle-daemon-jvm.properties` (gerado pelo Gradle, sem segredos) vai para o Git, para todos usarem o mesmo Java |
 | Sugestão de atualizar o plugin Android (*AGP Upgrade Assistant*) | O Android Studio oferece versões mais novas | Não é necessário; a versão 9.3.3 é a testada com o libGDX |
 
-## Como jogar
+## Como jogar (Graduação em Marte — fase 7)
 
-1. No menu, aperte **1** (Nova missão).
-2. Digite o nome e aperte **ENTER**; escolha o tamanho do mapa com as **setas** e aperte **ENTER**; escolha a dificuldade com as **setas** (ou **F**, **M**, **D**) e aperte **ENTER** para decolar.
-3. Mova a nave com **W/A/S/D** ou **setas**; embarque com **C** ou **espaço**; abandone com **Q** ou **ESC**.
-4. Resgate todos os passageiros e volte à plataforma **L**.
+A Unifor abriu um campus em Marte, e a piloto-estudante precisa concluir os **8 semestres** do curso: buscar as **6 disciplinas** (livros) espalhadas pelo mapa e levá-las ao **Campus** (a base, em 0,0).
+
+1. No menu, aperte **1** (Jogar). Digite o nome e aperte **ENTER**.
+2. Escolha o modo: **Clássico** (C) ou **Contra o tempo** (T). **ENTER** começa o 1º semestre.
+3. A tela do semestre mostra o objetivo: valor dos livros, quantos cabem na nave, inimigos, faltas e, no Contra o tempo, *"Há X segundos de combustível"*.
+4. Mova a nave com **W/A/S/D** ou **setas**. Embarque o livro com **C** ou **espaço**. Abandone com **Q** ou **ESC**.
+5. Leve os livros ao Campus: ao chegar, eles **desembarcam sozinhos** e o valor entra nos pontos. Quando a nave estiver cheia, volte para entregar.
+6. A nave **atravessa as bordas**: sai por um lado e entra pelo outro, sem gastar ponto.
+7. Cada movimento custa 1 crédito (o semestre começa com 40). Cada colisão com uma pendência ou uma prova surpresa é uma **falta** (3 por semestre).
+8. Entregou as 6, o semestre está concluído e os pontos somam ao total. Concluiu o 8º: **Formatura!** No fim (Formatura ou derrota), o total vai para o ranking local e, com a conta conectada, para o servidor.
+
+| Semestre | Livro vale | Nave leva | Inimigos | Combustível (Contra o tempo) |
+|---|---|---|---|---|
+| 1º / 2º | 10 | 4 | 0 / 1 | 85 s / 75 s |
+| 3º / 4º | 15 | 3 | 1 / 2 | 70 s / 65 s |
+| 5º / 6º | 20 | 2 | 2 / 3 | 65 s / 60 s |
+| 7º / 8º | 25 | 2 | 3 / 4 | 55 s / 50 s |
 
 No menu: **2** ranking local; **3** ranking global; **4** meu histórico; **5** conta online; **6** apaga o ranking local (pede confirmação S/N); **7** ou **ESC** sai (pede confirmação S/N).
 

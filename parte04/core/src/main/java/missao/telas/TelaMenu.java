@@ -18,7 +18,7 @@ import com.badlogic.gdx.utils.Align;
 public class TelaMenu extends TelaBase {
 
     private static final String[] OPCOES = {
-        "1  Nova missão",
+        "1  Jogar",
         "2  Ranking local",
         "3  Ranking global",
         "4  Meu histórico",
@@ -139,7 +139,7 @@ public class TelaMenu extends TelaBase {
     protected void desenhar(SpriteBatch batch, float delta) {
         batch.begin();
         recursos.getFonteTitulo().draw(batch, "MISSÃO MARTE UNIFOR", 0, ALTURA - 120, LARGURA, Align.center, false);
-        recursos.getFontePequena().draw(batch, "Resgate os passageiros e volte à plataforma de pouso",
+        recursos.getFontePequena().draw(batch, "Graduação em Marte: leve as disciplinas ao Campus e chegue à Formatura",
                 0, ALTURA - 185, LARGURA, Align.center, false);
         String situacao = jogo.getConta().conectado()
                 ? "Conectado como " + jogo.getConta().getNome()
