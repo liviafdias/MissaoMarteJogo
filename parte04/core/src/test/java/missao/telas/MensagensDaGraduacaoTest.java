@@ -70,4 +70,28 @@ class MensagensDaGraduacaoTest {
                 List.of(Evento.MOVEU, Evento.COLISAO, Evento.ATINGIDA_NA_SEMANA_DE_PROVAS), null);
         assertEquals(List.of("Semana de provas! Faltas restantes: 2"), MensagensDoTurno.de(r, nave));
     }
+
+    @Test
+    @DisplayName("Cada vilão tem a sua mensagem de colisão; o café avisa as faltas")
+    void mensagensDosViloes() {
+        Nave nave = new Nave("T", 1, 3);
+        nave.perderVida();
+        assertEquals(List.of("O prazo te alcançou! Faltas restantes: 2"), MensagensDoTurno.de(
+                new ResultadoTurno(true, List.of(Evento.MOVEU, Evento.COLISAO, Evento.ALCANCADA_PELO_PRAZO), null), nave));
+        assertEquals(List.of("A procrastinação te pegou! Faltas restantes: 2"), MensagensDoTurno.de(
+                new ResultadoTurno(true, List.of(Evento.MOVEU, Evento.COLISAO, Evento.PEGA_PELA_PROCRASTINACAO), null), nave));
+        assertEquals(List.of("Bateu numa pendência! Faltas restantes: 2"), MensagensDoTurno.de(
+                new ResultadoTurno(true, List.of(Evento.MOVEU, Evento.COLISAO, Evento.BATEU_NA_PENDENCIA), null), nave));
+        assertEquals(List.of("Café! Faltas restantes: 2"), MensagensDoTurno.de(
+                new ResultadoTurno(true, List.of(Evento.MOVEU, Evento.TOMOU_CAFE), null), nave));
+    }
+
+    @Test
+    @DisplayName("Reprovar mostra quem deu a última falta")
+    void reprovadoPeloPrazo() {
+        Nave nave = new Nave("T", 1, 1);
+        nave.perderVida();
+        assertEquals(List.of("O prazo te alcançou! Reprovado por faltas!"), MensagensDoTurno.de(new ResultadoTurno(true,
+                List.of(Evento.MOVEU, Evento.COLISAO, Evento.ALCANCADA_PELO_PRAZO, Evento.SEM_VIDAS), null), nave));
+    }
 }

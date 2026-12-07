@@ -43,9 +43,9 @@ import missao.dominio.Semestre;
  * Sprint 4 (Android):
  *  - fase 7.3: em tela de toque, um DIRECIONAL (círculo) substitui os botões
  *    de direção: segurando o dedo, a nave anda casa por casa
- *    (RepeticaoDeMovimento), parando ao bater, ao chegar num livro ou ao
- *    Campus. Segurar uma tecla de direção no PC faz o mesmo. Pegar e Sair
- *    continuam como botões;
+ *    (RepeticaoDeMovimento), parando ao bater ou ao entregar no Campus.
+ *    Segurar uma tecla de direção no PC faz o mesmo. Livros e café são
+ *    pegos ao passar por cima (coleta automática), então só sobra o botão Sair;
  *  - em tela de toque, o painel ganha botões; cada botão vira o
  *    MESMO Comando que a tecla correspondente (o id do botão é o nome do
  *    Comando), e a Partida continua decidindo tudo;
@@ -116,13 +116,12 @@ public class TelaPartida extends TelaBase {
     }
 
     /**
-     * Pegar e Sair, à direita do direcional (que fica fora da lista de botões
-     * e não se sobrepõe a eles). Ids = nome do Comando ou SAIR.
+     * Sair, à direita do direcional (que fica fora da lista de botões e não se
+     * sobrepõe a ele). Não há botão Pegar: a coleta é automática.
      */
     private void montarBotoesDeAcao() {
         float lado = 72;
         float x = PAINEL_X + 188;
-        botoes.adicionar(Comando.EMBARCAR.name(), "Pegar", x, 120, lado, lado);
         botoes.adicionar(SAIR, "Sair", x, 30, lado, lado, true);
     }
 
@@ -269,10 +268,10 @@ public class TelaPartida extends TelaBase {
         }
         ResultadoTurno resultado = partida.executar(comando);
         Nave nave = partida.getMissao().getNave();
-        // "Freio" do segurar para andar: para ao bater, ao entregar no Campus ou ao chegar num livro que cabe
-        boolean livroQueCabe = partida.getMissao().passageiroNaPosicaoDaNave() != null && !nave.estaCheia();
+        // "Freio" do segurar para andar: para ao bater ou ao entregar no Campus
+        // (livros e café são coletados sem parar)
         if (resultado.contem(Evento.COLISAO) || resultado.contem(Evento.DESEMBARCOU)
-                || resultado.contem(Evento.LIMITE_DO_MAPA) || !resultado.consumiuTurno() || livroQueCabe) {
+                || resultado.contem(Evento.LIMITE_DO_MAPA) || !resultado.consumiuTurno()) {
             repeticao.travar();
         }
         if (resultado.contem(Evento.ATRAVESSOU_BORDA)) {
@@ -606,7 +605,7 @@ public class TelaPartida extends TelaBase {
         }
 
         pequena.draw(batch, "WASD/setas: mover", PAINEL_X, 80);
-        pequena.draw(batch, "C/espaço: embarcar", PAINEL_X, 60);
+        pequena.draw(batch, "Passe por cima para pegar", PAINEL_X, 60);
         pequena.draw(batch, "ESC/Q: abandonar", PAINEL_X, 40); // só no computador (no celular há o botão Sair)
     }
 

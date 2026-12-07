@@ -10,6 +10,8 @@ public class Nave extends ElementoEspacial {
     private final int capacidade;
     private final List<Passageiro> passageiros = new ArrayList<>();
     private int vidas;
+    /** As vidas do começo também são o máximo (o café não passa disso). */
+    private final int vidasMaximas;
 
     /** A nave sempre parte da plataforma de pouso. */
     public Nave(String id, int capacidade, int vidas) {
@@ -17,6 +19,7 @@ public class Nave extends ElementoEspacial {
         this.id = id;
         this.capacidade = capacidade;
         this.vidas = vidas;
+        this.vidasMaximas = vidas;
     }
 
     public String getId() {
@@ -82,6 +85,19 @@ public class Nave extends ElementoEspacial {
         if (vidas > 0) {
             vidas--;
         }
+    }
+
+    /** Café: recupera uma vida (falta), sem passar do máximo. Devolve true se recuperou. */
+    public boolean recuperarVida() {
+        if (vidas >= vidasMaximas) {
+            return false;
+        }
+        vidas++;
+        return true;
+    }
+
+    public int getVidasMaximas() {
+        return vidasMaximas;
     }
 
     public boolean semVidas() {

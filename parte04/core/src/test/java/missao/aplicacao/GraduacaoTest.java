@@ -23,7 +23,7 @@ class GraduacaoTest {
 
     /**
      * Gerador de teste: cada semestre tem uma só disciplina, ao lado do Campus,
-     * para o teste vencer com 3 comandos (direita, embarcar, esquerda).
+     * para o teste vencer com 2 comandos (direita pega o livro, esquerda entrega).
      */
     private static final class GeradorDeTeste extends GeradorDeMissao {
         GeradorDeTeste() {
@@ -47,8 +47,8 @@ class GraduacaoTest {
     /** Joga e vence o semestre atual: 2 movimentos (-2 créditos) e uma entrega. */
     private static Partida vencer(Graduacao g) {
         Partida p = g.iniciarSemestre();
-        p.executar(Comando.MOVER_DIREITA);
-        p.executar(Comando.EMBARCAR);
+        assertTrue(p.temColetaAutomatica(), "na Graduação a coleta é automática");
+        assertTrue(p.executar(Comando.MOVER_DIREITA).contem(Evento.EMBARCOU)); // passou por cima: pegou
         p.executar(Comando.MOVER_ESQUERDA);
         assertEquals(EstadoPartida.VITORIA, p.getEstado());
         return p;
@@ -70,20 +70,20 @@ class GraduacaoTest {
     }
 
     @Test
-    @DisplayName("CT-12: vencer o 8º semestre é a Formatura, com a soma de todos")
+    @DisplayName("CT-12: vencer o 4º semestre é a Formatura, com a soma de todos")
     void formatura() {
         Graduacao g = graduacao(ModoDeJogo.CLASSICO);
         int totalEsperado = 0;
-        for (int numero = 1; numero <= 8; numero++) {
+        for (int numero = 1; numero <= 4; numero++) {
             Partida p = vencer(g);
             totalEsperado += p.getPontos();
             g.concluirSemestre(p);
         }
         assertEquals(Graduacao.Situacao.FORMADA, g.getSituacao());
         assertTrue(g.terminou());
-        assertEquals(8, g.getSemestresConcluidos());
+        assertEquals(4, g.getSemestresConcluidos());
         assertEquals(totalEsperado, g.getPontosTotais());
-        assertEquals(8, g.getDisciplinasEntregues());
+        assertEquals(4, g.getDisciplinasEntregues());
         assertThrows(IllegalStateException.class, g::iniciarSemestre);
     }
 

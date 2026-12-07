@@ -7,7 +7,7 @@ import missao.dominio.Semestre;
 /** Os dois modos da "Graduação em Marte" (fase 7). */
 public enum ModoDeJogo {
 
-    /** Os 8 semestres sem limite de tempo. */
+    /** Os 4 semestres sem limite de tempo. */
     CLASSICO("Clássico"),
     /** Os mesmos semestres, com combustível medido em segundos. */
     CONTRA_O_TEMPO("Contra o tempo");

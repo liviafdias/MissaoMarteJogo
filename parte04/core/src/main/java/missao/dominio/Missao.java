@@ -19,6 +19,7 @@ public class Missao {
     private final List<Passageiro> passageiros = new ArrayList<>();
     private final List<Asteroide> asteroides = new ArrayList<>();
     private final List<Inimigo> inimigos = new ArrayList<>();
+    private final List<Cafe> cafes = new ArrayList<>();
     private int totalDePassageiros;
     private int entregues;
     /** Fase 7.6: Semana de provas. */
@@ -50,6 +51,30 @@ public class Missao {
 
     public List<Inimigo> getInimigos() {
         return Collections.unmodifiableList(inimigos);
+    }
+
+    public List<Cafe> getCafes() {
+        return Collections.unmodifiableList(cafes);
+    }
+
+    public void addCafe(Cafe cafe) {
+        cafes.add(cafe);
+    }
+
+    /**
+     * Café na casa da nave: a nave toma (o café some) e recupera uma falta,
+     * se tiver perdido alguma. Devolve true se havia café na casa.
+     */
+    public boolean tomarCafeNaPosicao() {
+        Iterator<Cafe> it = cafes.iterator();
+        while (it.hasNext()) {
+            if (it.next().estaEm(nave.getX(), nave.getY())) {
+                it.remove();
+                nave.recuperarVida();
+                return true;
+            }
+        }
+        return false;
     }
 
     public int getTotalDePassageiros() {
@@ -92,6 +117,7 @@ public class Missao {
         List<ElementoEspacial> elementos = new ArrayList<>();
         elementos.add(nave);
         elementos.addAll(passageiros);
+        elementos.addAll(cafes);
         elementos.addAll(asteroides);
         elementos.addAll(inimigos);
         return elementos;
@@ -125,22 +151,27 @@ public class Missao {
     }
 
     public boolean verificaColisao() {
-        for (Asteroide a : asteroides) {
-            if (a.colideCom(nave)) {
-                return true;
-            }
-        }
+        return elementoQueColidiu() != null;
+    }
+
+    /** Com o que a nave colidiu neste turno (pendência ou inimigo), ou null. Inimigos têm prioridade. */
+    public ElementoEspacial elementoQueColidiu() {
         for (Inimigo i : inimigos) {
             if (i.colideCom(nave)) {
-                return true;
+                return i;
             }
         }
-        return false;
+        for (Asteroide a : asteroides) {
+            if (a.colideCom(nave)) {
+                return a;
+            }
+        }
+        return null;
     }
 
     /**
      * Move todos os inimigos. Cada um decide como agir (moverNa): o comum
-     * sorteia uma casa (moverAoAcaso); o Perseguidor se aproxima da nave.
+     * sorteia uma casa (moverAoAcaso); o PrazoDeEntrega se aproxima da nave.
      * Cair sobre a nave é permitido: isso é uma colisão.
      */
     public void moverInimigos(Random random) {
@@ -239,7 +270,7 @@ public class Missao {
         }
     }
 
-    /** Fase 7.6: depois de uma colisão, cada inimigo que pegou a nave reage (ex.: o Perseguidor recua). */
+    /** Fase 7.6: depois de uma colisão, cada inimigo que pegou a nave reage (ex.: o Prazo de entrega recua). */
     public void aposColisao(Random random) {
         for (Inimigo inimigo : inimigos) {
             if (inimigo.colideCom(nave)) {

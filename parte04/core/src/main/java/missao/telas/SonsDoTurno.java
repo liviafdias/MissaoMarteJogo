@@ -25,6 +25,7 @@ public final class SonsDoTurno {
                     break;
                 case EMBARCOU:
                 case DESEMBARCOU:
+                case TOMOU_CAFE:
                     sons.add(Som.EMBARCAR);
                     break;
                 case COLISAO:

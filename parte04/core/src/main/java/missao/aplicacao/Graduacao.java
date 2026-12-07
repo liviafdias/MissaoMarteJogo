@@ -54,6 +54,7 @@ public class Graduacao {
         Missao missao = gerador.gerar(semestre);
         partidaAtual = new Partida(missao, semestre.dificuldadeEquivalente(), piloto, random, relogio,
                 Semestre.CREDITOS_INICIAIS, modo.combustivelDe(semestre));
+        partidaAtual.ativarColetaAutomatica(); // livros e café são pegos ao passar por cima
         return partidaAtual;
     }
 

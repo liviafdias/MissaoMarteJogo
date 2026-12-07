@@ -23,7 +23,7 @@ import missao.dominio.Semestre;
 class GeradorDeSemestreTest {
 
     @Test
-    @DisplayName("CT-15: 8 semestres x 60 sorteios: conteúdo certo, sem sobreposição e sempre possível")
+    @DisplayName("CT-15: 4 semestres x 60 sorteios: conteúdo certo, sem sobreposição e sempre possível")
     void semestresPossiveis() {
         GeradorDeMissao gerador = new GeradorDeMissao(new Random(2026));
         for (Semestre semestre : GradeDoCurso.todos()) {
@@ -37,8 +37,12 @@ class GeradorDeSemestreTest {
                 assertEquals(Semestre.PENDENCIAS, m.getAsteroides().size(), contexto);
                 assertEquals(semestre.inimigos(), m.getInimigos().size(), contexto);
                 assertEquals(semestre.perseguidores(),
-                        m.getInimigos().stream().filter(i -> i instanceof missao.dominio.Perseguidor).count(), contexto);
+                        m.getInimigos().stream().filter(i -> i instanceof missao.dominio.PrazoDeEntrega).count(), contexto);
                 assertEquals(semestre.meteoros(), m.getMeteorosPorTurno(), contexto);
+                assertEquals(semestre.cafes(), m.getCafes().size(), contexto);
+                assertTrue(m.getAsteroides().stream().allMatch(a -> a instanceof missao.dominio.Pendencia), contexto);
+                assertEquals(semestre.inimigos() - semestre.perseguidores(), m.getInimigos().stream()
+                        .filter(i -> i.getClass() == missao.dominio.Procrastinacao.class).count(), contexto);
                 assertEquals(semestre.capacidade(), m.getNave().getCapacidade(), contexto);
                 assertEquals(Semestre.FALTAS, m.getNave().getVidas(), contexto);
                 for (Passageiro p : m.getPassageiros()) {

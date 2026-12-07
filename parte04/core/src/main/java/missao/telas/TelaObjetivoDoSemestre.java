@@ -54,19 +54,29 @@ public class TelaObjetivoDoSemestre extends TelaBase {
         recursos.getFonteTexto().draw(batch, "Cada livro vale " + semestre.valorDoLivro() + " pontos. Sua nave leva "
                 + semestre.capacidade() + " por vez.", 0, y, LARGURA, Align.center, false);
         y -= 50;
-        recursos.getFonteTexto().draw(batch, "Inimigos: " + semestre.inimigos() + "   |   Faltas permitidas: "
-                + Semestre.FALTAS + "   |   Créditos: " + Semestre.CREDITOS_INICIAIS, 0, y, LARGURA, Align.center, false);
+        recursos.getFonteTexto().draw(batch, "Faltas permitidas: " + Semestre.FALTAS + "   |   Créditos: "
+                + Semestre.CREDITOS_INICIAIS, 0, y, LARGURA, Align.center, false);
         y -= 44;
-        // Fase 7.6: os desafios novos são anunciados antes de começar
+        // Os vilões do semestre (e o café) são apresentados antes de decolar
+        int procrastinacoes = semestre.inimigos() - semestre.perseguidores();
+        if (procrastinacoes == 0 && semestre.perseguidores() == 0) {
+            linha(batch, "Só pendências no caminho: aproveite para aprender os controles!", y);
+            y -= 30;
+        }
+        if (procrastinacoes > 0) {
+            linha(batch, "Procrastinação (" + procrastinacoes + "): vagueia pelo mapa e atrapalha o caminho.", y);
+            y -= 30;
+        }
         if (semestre.perseguidores() > 0) {
-            recursos.getFontePequena().draw(batch, "Época de avaliação: " + semestre.perseguidores()
-                    + (semestre.perseguidores() == 1 ? " caneta vermelha persegue" : " canetas vermelhas perseguem")
-                    + " a nave (a cada 3 turnos).", 0, y, LARGURA, Align.center, false);
+            linha(batch, "Prazo de entrega (" + semestre.perseguidores() + "): persegue a nave, uma casa a cada 3 turnos.", y);
             y -= 30;
         }
         if (semestre.meteoros() > 0) {
-            recursos.getFontePequena().draw(batch, "Semana de provas: casas marcadas com ! são atingidas no turno seguinte.",
-                    0, y, LARGURA, Align.center, false);
+            linha(batch, "Semana de provas: casas marcadas com ! são atingidas no turno seguinte.", y);
+            y -= 30;
+        }
+        if (semestre.cafes() > 0) {
+            linha(batch, "Café: passe por cima para recuperar 1 falta.", y);
             y -= 30;
         }
         y -= 16;
@@ -77,9 +87,13 @@ public class TelaObjetivoDoSemestre extends TelaBase {
                     0, y, LARGURA, Align.center, false);
             recursos.getFonteTexto().setColor(original);
         }
-        recursos.getFontePequena().draw(batch, "Cada movimento custa 1 crédito; atravessar a borda é grátis. "
-                + "Os pontos dos livros entram ao desembarcar no Campus.", 40, 165, LARGURA - 80, Align.center, true);
+        recursos.getFontePequena().draw(batch, "Passe por cima dos livros para pegá-los. Cada movimento custa 1 crédito; "
+                + "atravessar a borda é grátis. Os pontos entram ao entregar no Campus.", 40, 165, LARGURA - 80, Align.center, true);
         desenharBotoes(batch);
         batch.end();
+    }
+
+    private void linha(SpriteBatch batch, String texto, float y) {
+        recursos.getFontePequena().draw(batch, texto, 0, y, LARGURA, Align.center, false);
     }
 }

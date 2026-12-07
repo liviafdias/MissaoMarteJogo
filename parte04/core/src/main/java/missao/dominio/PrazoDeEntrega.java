@@ -3,17 +3,19 @@ package missao.dominio;
 import java.util.Random;
 
 /**
- * "Época de avaliação" (fase 7.6): inimigo que persegue a nave.
+ * "Prazo de entrega" (Graduação em Marte): o relógio que persegue a nave.
+ * É lento, mas nunca desiste; depois de alcançar a nave, recua, como um
+ * prazo que foi prorrogado.
  *
  * A cada 3 turnos dá um passo pelo caminho mais curto até a nave, contornando
- * pendências, livros, o Campus e outros inimigos, e usando as bordas no mapa
- * toroidal. Sem caminho, anda ao acaso como a prova surpresa. Depois de pegar a
+ * pendências, livros, café, o Campus e outros inimigos, e usando as bordas no mapa
+ * toroidal. Sem caminho, vagueia como a procrastinação. Depois de pegar a
  * nave, é "repelido" para longe, para não tirar faltas em sequência.
  *
  * Só o jeito de agir muda (polimorfismo): a Missao chama moverNa e aposColidir
  * em qualquer Inimigo, sem perguntar o tipo.
  */
-public class Perseguidor extends ProvaSurpresa {
+public class PrazoDeEntrega extends Procrastinacao {
 
     /** Anda um passo a cada 3 turnos: a nave é 3 vezes mais rápida e consegue fugir. */
     static final int TURNOS_POR_PASSO = 3;
@@ -22,7 +24,7 @@ public class Perseguidor extends ProvaSurpresa {
 
     private int turno;
 
-    public Perseguidor(int x, int y) {
+    public PrazoDeEntrega(int x, int y) {
         super(x, y);
     }
 
@@ -45,11 +47,11 @@ public class Perseguidor extends ProvaSurpresa {
 
     @Override
     public char getSimbolo() {
-        return 'E';
+        return 'R';
     }
 
     @Override
     public String getDescricao() {
-        return "Época de avaliação (persegue)";
+        return "Prazo de entrega (persegue)";
     }
 }

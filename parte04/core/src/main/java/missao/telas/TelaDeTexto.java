@@ -28,13 +28,14 @@ public class TelaDeTexto extends TelaBase {
                 "Você é a piloto-estudante encarregada de concluir a graduação. As 6 disciplinas do curso "
                         + "estão espalhadas pelo planeta, e cada semestre exige buscá-las com a sua nave e levá-las "
                         + "em segurança ao Campus.",
-                "A cada semestre a nave leva menos livros por vez e aparecem mais provas surpresa no caminho. "
+                "A cada semestre a nave leva menos livros por vez e aparece um vilão novo no caminho. "
                         + "Cuidado também com as pendências: cada batida é uma falta, e com 3 faltas você reprova.",
-                "Do 4º semestre em diante chega a Época de avaliação: canetas vermelhas que perseguem a nave. "
-                        + "No 6º começa a Semana de provas: as casas marcadas com ! são atingidas no turno seguinte. "
-                        + "No Campus você está a salvo.",
+                "No 2º semestre aparece a Procrastinação, que vagueia sem rumo. No 3º, o Prazo de entrega: "
+                        + "um relógio que persegue a nave. No 4º, a Semana de provas: casas marcadas com ! são "
+                        + "atingidas no turno seguinte. No Campus você está a salvo.",
+                "Encontrou um café? Passe por cima: ele devolve uma falta.",
                 "No modo Contra o tempo, o combustível é medido em segundos: entregue tudo antes que acabe.",
-                "Conclua os 8 semestres e chegue à Formatura!"));
+                "Conclua os 4 semestres e chegue à Formatura!"));
     }
 
     /** Os controles da plataforma atual (toque no celular, teclado no computador). */
@@ -45,13 +46,13 @@ public class TelaDeTexto extends TelaBase {
                             + "Um toque rápido anda uma casa.",
                     "A nave para sozinha ao chegar num livro, ao bater ou ao entregar no Campus. "
                             + "Para seguir, solte e toque de novo.",
-                    "Pegar: embarca o livro da casa onde a nave está. Sair: abandona o semestre (toque duas vezes).",
+                    "Livros e café são pegos ao passar por cima. Sair: abandona o semestre (toque duas vezes).",
                     "Botão Voltar do celular: volta ao menu (na partida, pede confirmação).",
                     "Atravessar a borda do mapa leva ao lado oposto, sem gastar crédito."));
         }
         return new TelaDeTexto(jogo, "CONTROLES", List.of(
                 "W/A/S/D ou setas: move a nave. Segurando a tecla, ela continua andando.",
-                "C ou espaço: embarca o livro da casa onde a nave está.",
+                "Livros e café são pegos ao passar por cima (não precisa de tecla).",
                 "Q ou ESC: abandona o semestre.",
                 "No menu, o número de cada opção a escolhe. ESC volta ou sai.",
                 "Atravessar a borda do mapa leva ao lado oposto, sem gastar crédito. "

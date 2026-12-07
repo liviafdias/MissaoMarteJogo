@@ -27,7 +27,10 @@ public final class MensagensDoTurno {
                     mensagens.add("Nenhum passageiro nesta posição.");
                     break;
                 case NAVE_CHEIA:
-                    mensagens.add("Nave cheia, não foi possível embarcar.");
+                    mensagens.add("Nave cheia! Entregue no Campus para pegar mais.");
+                    break;
+                case TOMOU_CAFE:
+                    mensagens.add(String.format("Café! Faltas restantes: %d", nave.getVidas()));
                     break;
                 case EMBARCOU:
                     mensagens.add(String.format("%s na nave (%d/%d).",
@@ -39,17 +42,12 @@ public final class MensagensDoTurno {
                             quantidade, quantidade == 1 ? "entregue" : "entregues", resultado.pontosDesembarcados()));
                     break;
                 case COLISAO:
-                    if (!resultado.contem(Evento.SEM_VIDAS) && !resultado.contem(Evento.ATINGIDA_NA_SEMANA_DE_PROVAS)) {
-                        mensagens.add(String.format("Colisão! Faltas restantes: %d", nave.getVidas()));
-                    }
-                    break;
-                case ATINGIDA_NA_SEMANA_DE_PROVAS:
                     if (!resultado.contem(Evento.SEM_VIDAS)) {
-                        mensagens.add(String.format("Semana de provas! Faltas restantes: %d", nave.getVidas()));
+                        mensagens.add(String.format("%s Faltas restantes: %d", rotuloDaColisao(resultado), nave.getVidas()));
                     }
                     break;
                 case SEM_VIDAS:
-                    mensagens.add("Colisão! Reprovado por faltas!");
+                    mensagens.add(rotuloDaColisao(resultado) + " Reprovado por faltas!");
                     break;
                 case SEM_PONTOS:
                     mensagens.add("Sem créditos para continuar!");
@@ -68,5 +66,22 @@ public final class MensagensDoTurno {
             }
         }
         return mensagens;
+    }
+
+    /** O começo da mensagem de colisão, conforme o vilão (genérico nos modos antigos). */
+    private static String rotuloDaColisao(ResultadoTurno resultado) {
+        if (resultado.contem(Evento.ATINGIDA_NA_SEMANA_DE_PROVAS)) {
+            return "Semana de provas!";
+        }
+        if (resultado.contem(Evento.ALCANCADA_PELO_PRAZO)) {
+            return "O prazo te alcançou!";
+        }
+        if (resultado.contem(Evento.PEGA_PELA_PROCRASTINACAO)) {
+            return "A procrastinação te pegou!";
+        }
+        if (resultado.contem(Evento.BATEU_NA_PENDENCIA)) {
+            return "Bateu numa pendência!";
+        }
+        return "Colisão!";
     }
 }

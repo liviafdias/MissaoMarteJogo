@@ -8,10 +8,14 @@ import java.util.List;
 import java.util.Random;
 
 import missao.dominio.Dificuldade;
+import missao.dominio.ElementoEspacial;
 import missao.dominio.Missao;
 import missao.dominio.Nave;
 import missao.dominio.Passageiro;
+import missao.dominio.Pendencia;
 import missao.dominio.Pontuacao;
+import missao.dominio.PrazoDeEntrega;
+import missao.dominio.Procrastinacao;
 
 /**
  * Coordena uma partida: recebe um Comando por vez, aplica as regras do turno
@@ -28,7 +32,9 @@ import missao.dominio.Pontuacao;
  *  - passar pela base com passageiros a bordo desembarca todos;
  *  - no mapa toroidal, o passo que atravessa a borda não custa ponto;
  *  - combustível opcional (modo Contra o tempo): um limite de tempo de jogo,
- *    medido pelo relógio injetado e descontando as pausas.
+ *    medido pelo relógio injetado e descontando as pausas;
+ *  - coleta automática (ativada pela Graduacao): ao passar por cima, a nave
+ *    pega o livro (se couber) e o café, sem precisar do comando EMBARCAR.
  */
 public class Partida {
 
@@ -49,6 +55,8 @@ public class Partida {
     private EstadoPartida estado = EstadoPartida.EM_ANDAMENTO;
     /** Limite de tempo de jogo (modo Contra o tempo), ou null quando não há. */
     private final Duration combustivel;
+    /** Pegar livro e café só de passar por cima (Graduação em Marte). */
+    private boolean coletaAutomatica;
 
     public Partida(Missao missao, Dificuldade dificuldade, String piloto, Random random, Clock relogio) {
         this(missao, dificuldade, piloto, random, relogio, dificuldade.getPontosIniciais(), null);
@@ -69,6 +77,15 @@ public class Partida {
         this.relogio = relogio;
         this.inicio = relogio.instant();
         this.combustivel = combustivel;
+    }
+
+    /** Liga a coleta automática: livros (se couberem) e café são pegos ao passar por cima. */
+    public void ativarColetaAutomatica() {
+        this.coletaAutomatica = true;
+    }
+
+    public boolean temColetaAutomatica() {
+        return coletaAutomatica;
     }
 
     public ResultadoTurno executar(Comando comando) {
@@ -113,6 +130,9 @@ public class Partida {
                 }
                 eventos.add(Evento.DESEMBARCOU);
             }
+            if (coletaAutomatica) {
+                embarcado = coletarNaCasa(eventos);
+            }
         } else {
             if (missao.passageiroNaPosicaoDaNave() == null) {
                 eventos.add(Evento.SEM_PASSAGEIRO);
@@ -143,12 +163,16 @@ public class Partida {
             if (atingida) {
                 eventos.add(Evento.ATINGIDA_NA_SEMANA_DE_PROVAS);
             }
+            Evento comQue = tipoDeColisao(missao.elementoQueColidiu());
+            if (comQue != null) {
+                eventos.add(comQue);
+            }
             if (nave.semVidas()) {
                 eventos.add(Evento.SEM_VIDAS);
                 encerrar(EstadoPartida.DERROTA_SEM_VIDAS);
                 return new ResultadoTurno(true, eventos, embarcado, desembarcados);
             }
-            missao.aposColisao(random); // ex.: o perseguidor que pegou a nave recua
+            missao.aposColisao(random); // ex.: o Prazo de entrega que pegou a nave recua
         }
         missao.anunciarMeteoros(random); // avisos para o próximo turno (sem efeito se não houver meteoros)
 
@@ -157,6 +181,33 @@ public class Partida {
             encerrar(EstadoPartida.VITORIA);
         }
         return new ResultadoTurno(true, eventos, embarcado, desembarcados);
+    }
+
+    /** Coleta automática: o café da casa e o livro da casa (se couber na nave). */
+    private Passageiro coletarNaCasa(List<Evento> eventos) {
+        if (missao.tomarCafeNaPosicao()) {
+            eventos.add(Evento.TOMOU_CAFE);
+        }
+        if (missao.passageiroNaPosicaoDaNave() == null) {
+            return null;
+        }
+        Passageiro embarcado = missao.embarcarPassageiroNaPosicao();
+        eventos.add(embarcado != null ? Evento.EMBARCOU : Evento.NAVE_CHEIA);
+        return embarcado;
+    }
+
+    /** Qual vilão causou a colisão (para a mensagem e o som). Null para os elementos dos modos antigos. */
+    private static Evento tipoDeColisao(ElementoEspacial elemento) {
+        if (elemento instanceof PrazoDeEntrega) {
+            return Evento.ALCANCADA_PELO_PRAZO; // antes da Procrastinação: o Prazo é uma subclasse dela
+        }
+        if (elemento instanceof Procrastinacao) {
+            return Evento.PEGA_PELA_PROCRASTINACAO;
+        }
+        if (elemento instanceof Pendencia) {
+            return Evento.BATEU_NA_PENDENCIA;
+        }
+        return null;
     }
 
     /**

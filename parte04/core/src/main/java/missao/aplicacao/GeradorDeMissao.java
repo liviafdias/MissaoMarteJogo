@@ -9,6 +9,7 @@ import java.util.Random;
 
 import missao.dominio.Asteroide;
 import missao.dominio.Astronauta;
+import missao.dominio.Cafe;
 import missao.dominio.Dificuldade;
 import missao.dominio.Direcao;
 import missao.dominio.Disciplina;
@@ -19,9 +20,10 @@ import missao.dominio.Mapa;
 import missao.dominio.Missao;
 import missao.dominio.Nave;
 import missao.dominio.Passageiro;
-import missao.dominio.Perseguidor;
+import missao.dominio.Pendencia;
+import missao.dominio.PrazoDeEntrega;
+import missao.dominio.Procrastinacao;
 import missao.dominio.Professor;
-import missao.dominio.ProvaSurpresa;
 import missao.dominio.Semestre;
 
 /**
@@ -96,17 +98,21 @@ public class GeradorDeMissao {
         }
         for (int i = 0; i < Semestre.PENDENCIAS; i++) {
             int[] posicao = sortearPosicaoLivre(missao);
-            missao.addAsteroide(new Asteroide(posicao[0], posicao[1]));
+            missao.addAsteroide(new Pendencia(posicao[0], posicao[1]));
+        }
+        for (int i = 0; i < semestre.cafes(); i++) {
+            int[] posicao = sortearPosicaoLivre(missao);
+            missao.addCafe(new Cafe(posicao[0], posicao[1]));
         }
         for (int i = 0; i < semestre.inimigos(); i++) {
             int[] posicao;
             do {
                 posicao = sortearPosicaoLivre(missao);
             } while (mapa.distancia(posicao[0], posicao[1], Mapa.BASE_X, Mapa.BASE_Y) < DISTANCIA_MINIMA_INIMIGO);
-            // os primeiros são "Época de avaliação" (perseguem a nave); os demais, provas surpresa
+            // os primeiros são "Prazo de entrega" (perseguem a nave); os demais, "Procrastinação" (vagueia)
             missao.addInimigo(i < semestre.perseguidores()
-                    ? new Perseguidor(posicao[0], posicao[1])
-                    : new ProvaSurpresa(posicao[0], posicao[1])); // anda 1 casa por turno: dá para desviar
+                    ? new PrazoDeEntrega(posicao[0], posicao[1])
+                    : new Procrastinacao(posicao[0], posicao[1])); // anda 1 casa por turno: dá para desviar
         }
         missao.setMeteorosPorTurno(semestre.meteoros());
         return missao;

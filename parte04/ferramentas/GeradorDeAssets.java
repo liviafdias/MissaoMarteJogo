@@ -56,7 +56,11 @@ public class GeradorDeAssets {
         for (int quadro = 0; quadro < 3; quadro++) {
             salvar(chama(quadro), imagens, "chama" + quadro + ".png");
         }
-        salvar(perseguidor(), imagens, "perseguidor.png"); // fase 7.6: "Época de avaliação"
+        // Vilões da Graduação em Marte e o café
+        salvar(prazo(), imagens, "prazo.png");                   // Prazo de entrega (persegue)
+        salvar(procrastinacao(), imagens, "procrastinacao.png"); // Procrastinação (vagueia)
+        salvar(pendencia(), imagens, "pendencia.png");           // Pendência (obstáculo)
+        salvar(cafe(), imagens, "cafe.png");                     // Café (devolve 1 falta)
 
         wav(sons, "mover.wav", tom(0.06, 520, 620, 0.35));
         wav(sons, "embarcar.wav", juntar(tom(0.08, 660, 660, 0.5), tom(0.08, 880, 880, 0.5), tom(0.12, 1320, 1320, 0.45)));
@@ -186,32 +190,109 @@ public class GeradorDeAssets {
      * Fase 7.6: "Época de avaliação", uma caneta vermelha de correção com olhos
      * bravos, inclinada como quem vem riscar a prova.
      */
-    private static BufferedImage perseguidor() {
+    /** "Prazo de entrega": relógio vermelho com olhos bravos e ponteiros quase na meia-noite. */
+    private static BufferedImage prazo() {
         BufferedImage img = nova();
         Graphics2D g = pincel(img);
-        g.rotate(Math.toRadians(-35), 32, 32);
-        // corpo da caneta
-        g.setPaint(new GradientPaint(24, 0, new Color(240, 60, 60), 40, 0, new Color(150, 10, 20)));
-        g.fill(new RoundRectangle2D.Double(23, 6, 18, 40, 8, 8));
-        // tampa traseira e presilha
-        g.setColor(new Color(90, 10, 15));
-        g.fill(new RoundRectangle2D.Double(23, 4, 18, 8, 6, 6));
-        g.fill(new RoundRectangle2D.Double(38, 8, 4, 18, 3, 3));
-        // ponta
-        g.setColor(new Color(235, 225, 215));
-        g.fill(new Polygon(new int[] {24, 40, 32}, new int[] {46, 46, 58}, 3));
-        g.setColor(new Color(200, 0, 0));
-        g.fill(new Polygon(new int[] {29, 35, 32}, new int[] {53, 53, 60}, 3));
-        // olhos bravos
-        g.setColor(Color.WHITE);
-        g.fill(new Ellipse2D.Double(25, 18, 7, 8));
-        g.fill(new Ellipse2D.Double(33, 18, 7, 8));
+        g.setColor(new Color(120, 10, 20));
+        g.fill(new Ellipse2D.Double(8, 4, 16, 14));
+        g.fill(new Ellipse2D.Double(40, 4, 16, 14));
+        g.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine(18, 52, 12, 60);
+        g.drawLine(46, 52, 52, 60);
+        g.setPaint(new GradientPaint(0, 8, new Color(250, 70, 60), 0, 58, new Color(160, 15, 25)));
+        g.fill(new Ellipse2D.Double(6, 8, 52, 50));
+        g.setColor(new Color(255, 245, 230));
+        g.fill(new Ellipse2D.Double(12, 14, 40, 38));
         g.setColor(Color.BLACK);
-        g.fill(new Ellipse2D.Double(28, 21, 3, 4));
-        g.fill(new Ellipse2D.Double(34, 21, 3, 4));
+        g.fill(new Ellipse2D.Double(21, 24, 6, 7));
+        g.fill(new Ellipse2D.Double(37, 24, 6, 7));
+        g.setStroke(new BasicStroke(2.5f));
+        g.drawLine(18, 20, 28, 24);
+        g.drawLine(46, 20, 36, 24);
+        g.setColor(new Color(200, 0, 0));
+        g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawLine(32, 40, 32, 31);
+        g.drawLine(32, 40, 39, 44);
+        g.dispose();
+        return img;
+    }
+
+    /** "Procrastinação": nuvem sonolenta, de olhos fechados, soltando "z". */
+    private static BufferedImage procrastinacao() {
+        BufferedImage img = nova();
+        Graphics2D g = pincel(img);
+        g.setColor(new Color(150, 140, 190));
+        g.fill(new Ellipse2D.Double(6, 26, 26, 24));
+        g.fill(new Ellipse2D.Double(18, 16, 30, 30));
+        g.fill(new Ellipse2D.Double(34, 26, 24, 24));
+        g.fill(new RoundRectangle2D.Double(10, 36, 46, 18, 16, 16));
+        g.setColor(new Color(205, 198, 235));
+        g.fill(new Ellipse2D.Double(21, 19, 22, 18));
+        g.setColor(new Color(50, 40, 80));
+        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawArc(20, 34, 9, 6, 180, 180);
+        g.drawArc(35, 34, 9, 6, 180, 180);
+        g.fill(new Ellipse2D.Double(29, 42, 7, 6));
+        g.setColor(Color.WHITE);
         g.setStroke(new BasicStroke(2f));
-        g.drawLine(24, 16, 31, 19); // sobrancelhas franzidas
-        g.drawLine(41, 16, 34, 19);
+        desenharZ(g, 46, 8, 8);
+        desenharZ(g, 54, 1, 6);
+        g.dispose();
+        return img;
+    }
+
+    private static void desenharZ(Graphics2D g, int x, int y, int t) {
+        g.drawLine(x, y, x + t, y);
+        g.drawLine(x + t, y, x, y + t);
+        g.drawLine(x, y + t, x + t, y + t);
+    }
+
+    /** "Pendência": pilha de formulários com um carimbo vermelho. */
+    private static BufferedImage pendencia() {
+        BufferedImage img = nova();
+        Graphics2D g = pincel(img);
+        for (int i = 3; i >= 0; i--) {
+            int d = i * 3;
+            g.setColor(new Color(170, 165, 150));
+            g.fill(new RoundRectangle2D.Double(10 + d, 10 + d, 38, 46, 4, 4));
+            g.setColor(new Color(245, 240, 225));
+            g.fill(new RoundRectangle2D.Double(11 + d, 11 + d, 36, 44, 4, 4));
+        }
+        g.setColor(new Color(120, 120, 140));
+        g.setStroke(new BasicStroke(2f));
+        for (int linha = 0; linha < 5; linha++) {
+            g.drawLine(16, 18 + linha * 7, 40, 18 + linha * 7);
+        }
+        g.rotate(Math.toRadians(-18), 30, 42);
+        g.setColor(new Color(210, 20, 30, 220));
+        g.setStroke(new BasicStroke(3f));
+        g.drawRoundRect(14, 34, 32, 14, 4, 4);
+        g.drawLine(18, 41, 42, 41);
+        g.dispose();
+        return img;
+    }
+
+    /** "Café": xícara fumegante. */
+    private static BufferedImage cafe() {
+        BufferedImage img = nova();
+        Graphics2D g = pincel(img);
+        g.setColor(new Color(255, 255, 255, 200));
+        g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.drawArc(22, 6, 8, 8, 90, 180);
+        g.drawArc(22, 12, 8, 8, 270, 180);
+        g.drawArc(34, 4, 8, 8, 90, 180);
+        g.drawArc(34, 10, 8, 8, 270, 180);
+        g.setColor(new Color(210, 210, 220));
+        g.fill(new Ellipse2D.Double(6, 50, 52, 10));
+        g.setColor(new Color(245, 245, 250));
+        g.fill(new RoundRectangle2D.Double(12, 24, 34, 30, 12, 12));
+        g.setStroke(new BasicStroke(5f));
+        g.drawArc(40, 30, 14, 14, -90, 180);
+        g.setColor(new Color(110, 60, 30));
+        g.fill(new Ellipse2D.Double(14, 24, 30, 8));
+        g.setColor(new Color(40, 90, 170));
+        g.fillRect(12, 40, 34, 4);
         g.dispose();
         return img;
     }

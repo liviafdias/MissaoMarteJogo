@@ -178,7 +178,7 @@ public class TelaConfiguracao extends TelaBase {
         if (passo == Passo.MODO) {
             recursos.getFontePequena().draw(batch, "Modo de jogo:", x, ALTURA - 270);
             desenharModo(batch, ModoDeJogo.CLASSICO, x, ALTURA - 300,
-                    "8 semestres. Cuidado com os créditos e as faltas.");
+                    "4 semestres. Cuidado com os créditos e as faltas.");
             desenharModo(batch, ModoDeJogo.CONTRA_O_TEMPO, x, ALTURA - 370,
                     "Os mesmos semestres, com combustível medido em segundos.");
         }

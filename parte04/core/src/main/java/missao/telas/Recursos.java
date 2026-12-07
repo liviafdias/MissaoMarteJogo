@@ -81,7 +81,11 @@ public class Recursos implements Disposable {
         registrarImagem('o', "asteroide.png");
         registrarImagem('+', "inimigo.png");
         registrarImagem('L', "livro.png"); // fase 7: disciplina
-        registrarImagem('E', "perseguidor.png"); // fase 7.6: Época de avaliação
+        // Graduação em Marte: vilões e café (cada um com símbolo próprio)
+        registrarImagem('R', "prazo.png");          // Prazo de entrega
+        registrarImagem('Z', "procrastinacao.png"); // Procrastinação
+        registrarImagem('F', "pendencia.png");      // Pendência
+        registrarImagem('C', "cafe.png");           // Café
         terreno = carregar("terreno.png");
         plataforma = carregar("plataforma.png");
         vida = carregar("vida.png");

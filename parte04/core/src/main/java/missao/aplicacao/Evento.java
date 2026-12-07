@@ -22,5 +22,13 @@ public enum Evento {
     /** Fase 7: o combustível do modo Contra o tempo acabou. */
     SEM_COMBUSTIVEL,
     /** Fase 7.6: a nave estava numa casa atingida pela Semana de provas (vem junto com COLISAO). */
-    ATINGIDA_NA_SEMANA_DE_PROVAS
+    ATINGIDA_NA_SEMANA_DE_PROVAS,
+    /** A nave pegou um café e recuperou uma falta (se tinha perdido alguma). */
+    TOMOU_CAFE,
+    /** Com o que foi a colisão (vem junto com COLISAO): uma pendência... */
+    BATEU_NA_PENDENCIA,
+    /** ...a Procrastinação... */
+    PEGA_PELA_PROCRASTINACAO,
+    /** ...ou o Prazo de entrega. */
+    ALCANCADA_PELO_PRAZO
 }

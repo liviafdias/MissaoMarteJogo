@@ -18,13 +18,14 @@ import missao.aplicacao.online.ContaOnline;
 import missao.aplicacao.online.ResultadoOnline;
 import missao.aplicacao.ranking.EntradaRanking;
 import missao.aplicacao.ranking.Ranking;
+import missao.dominio.GradeDoCurso;
 
 /**
  * Fim de um semestre ou do curso (fase 7, "Graduação em Marte").
  *
  * Três situações, decididas pela Graduacao (a tela só mostra):
  *  - semestre concluído: mostra o resumo e segue para o próximo semestre;
- *  - Formatura (8º semestre concluído) ou fim do curso (derrota ou trancamento):
+ *  - Formatura (último semestre concluído) ou fim do curso (derrota ou trancamento):
  *    mostra o total, registra no ranking local e, com a conta conectada,
  *    envia ao servidor sem travar a tela.
  */
@@ -55,7 +56,7 @@ public class TelaFimDeJogo extends TelaBase {
         if (graduacao.getSituacao() == Graduacao.Situacao.FORMADA) {
             titulo = "FORMATURA!";
             corDoTitulo = Color.GOLD;
-            linhas.add("Você concluiu os 8 semestres da Graduação em Marte!");
+            linhas.add("Você concluiu os " + GradeDoCurso.quantidadeDeSemestres() + " semestres da Graduação em Marte!");
             encerrarCurso();
         } else if (estado == EstadoPartida.VITORIA) {
             titulo = nomeDoSemestre.toUpperCase() + " CONCLUÍDO!";

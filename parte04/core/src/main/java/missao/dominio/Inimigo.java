@@ -20,7 +20,7 @@ public class Inimigo extends ElementoEspacial {
     /**
      * Fase 7.6: como este inimigo age no turno. O padrão é o movimento sorteado
      * (mover), com a Missao refazendo o sorteio se cair numa casa bloqueada.
-     * Subclasses podem agir de outro jeito (ex.: Perseguidor).
+     * Subclasses podem agir de outro jeito (ex.: PrazoDeEntrega).
      */
     public void moverNa(Missao missao, Random random) {
         missao.moverAoAcaso(this, random);
