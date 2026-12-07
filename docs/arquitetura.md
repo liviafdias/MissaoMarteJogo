@@ -2,6 +2,7 @@
 
 > Documento da issue **MM-01 — Mapear arquitetura e comportamento atual do Missão Marte**.
 > Analisa a versão original em console (Exercício 10, `fase-0-oopuro`), usada apenas como referência de estudo.
+> Ao longo das sprints, o documento passou a registrar também as decisões de cada fase. **Para a visão final, veja a seção 17 (SOLID e GRASP) e a seção 18 (limitações e erros).**
 
 ---
 
@@ -1008,3 +1009,94 @@ Assim, a `Missao` não precisa saber que tipo de inimigo está movendo: cada ini
 - `SemanaDeProvasTest`: os avisos são justos, entrar num "!" é uma falta, a casa do livro e o embarque são seguros, sem meteoros não há aviso, e há uma falta só por turno.
 - `GradeDoCursoTest` e `GeradorDeSemestreTest`: as colunas novas nunca diminuem, as canetas aparecem a partir do 4º e os meteoros a partir do 6º, e o gerador respeita a tabela.
 - `MensagensDaGraduacaoTest`: a mensagem própria da Semana de provas.
+
+---
+
+## 17. SOLID e GRASP no projeto (visão consolidada — #15)
+
+Esta seção reúne, em um só lugar, **onde** cada princípio aparece no código final (`parte04`, mais o servidor da `parte03`). As seções 9 e 10 mostram as decisões da parte 01. Aqui está o resultado depois das quatro sprints e da fase 7. Para cada princípio também registro **onde ele não foi seguido por completo**, porque isso também faz parte da análise.
+
+**Quem decidiu:** a separação em camadas (domínio, aplicação, infraestrutura, telas), os DTOs no servidor e o uso de interfaces para o ranking e o servidor vêm do **Guião**. As classes concretas abaixo foram propostas por mim (Claude) e aprovadas pela Lívia, sprint a sprint. As exceções estão indicadas nas seções de cada fase.
+
+### 17.1 SOLID
+
+| Princípio | Onde está no código | Por que ajuda |
+|---|---|---|
+| **S** — Responsabilidade única | `Missao` cuida do tabuleiro (ocupação, colisão, embarque, inimigos, meteoros). `Partida` cuida de um turno (comando → eventos, pontos, vitória e derrota). `Graduacao` cuida da sequência de semestres. As telas só desenham. Fora da `TelaPartida` ficaram o texto do turno (`MensagensDoTurno`), os sons (`SonsDoTurno`), a aparência da nave (`AparenciaDaNave`) e a repetição do direcional (`RepeticaoDeMovimento`). No servidor, cada assunto tem *Controller* (HTTP), *Servico* (regra), *Repositorio* (banco) e DTOs (`...Requisicao` e `...Resposta`) | Cada classe muda por um motivo só. Mudar um texto não mexe na regra, e mudar a regra não mexe no desenho |
+| **O** — Aberto/fechado | `ElementoEspacial` e `Inimigo`. A `Disciplina` (fase 7) e o `Perseguidor` (fase 7.6) entraram como **classes novas**. A legenda da tela é montada com `getSimbolo()` e `getDescricao()`, então ela mostrou o livro e a caneta sem mudar o código de desenho. O movimento de cada inimigo é um "gancho" (`moverNa`) que a subclasse sobrescreve | Um tipo novo de inimigo ou de passageiro não exige alterar o laço da `Missao` nem o desenho do mapa |
+| **L** — Substituição de Liskov | O `Perseguidor` pode estar em qualquer lugar onde se espera um `Inimigo`. A `Missao` guarda uma `List<Inimigo>` e trata todos igual, e os testes antigos de colisão continuaram passando. A `Disciplina` embarca e desembarca como qualquer `Passageiro` | As subclasses não quebram o que a classe-mãe promete (posição, colisão, símbolo) |
+| **I** — Segregação de interfaces | `RepositorioRanking` tem só carregar e salvar. `ServicoOnline` tem só o que o jogo usa do servidor (cadastrar, entrar, sair, registrar partida, histórico, ranking) | Quem implementa (arquivo, HTTP, versão de teste) não é obrigado a ter métodos que não usa |
+| **D** — Inversão de dependência | A aplicação **define** `RepositorioRanking` e `ServicoOnline`, e a infraestrutura **implementa** (`RankingEmArquivo`, `ClienteHttpDoServidor`). `Clock` e `Random` são recebidos pelo construtor. No servidor, o Spring injeta os repositórios nos serviços pelo construtor | As regras não dependem de arquivo, rede nem relógio real. Por isso os testes usam `RelogioAjustavel`, sorteio controlado e repositório em memória |
+
+### 17.2 GRASP
+
+| Padrão | Onde está no código | Por que ajuda |
+|---|---|---|
+| **Information Expert** (especialista na informação) | A `Missao` conhece todos os elementos, então é ela que decide colisão, casa livre, caminho do perseguidor e onde caem os meteoros. O `Mapa` sabe dar a volta na borda (`ajustar`) e medir a distância com atalho (`distancia`). O `Semestre` sabe a própria dificuldade equivalente. O `ModoDeJogo` sabe quanto combustível dar (`combustivelDe`). A `GradeDoCurso` sabe a tabela de progressão | A regra fica com quem tem os dados, sem precisar perguntar a outras classes |
+| **Creator** (criador) | A `Graduacao` cria a `Partida` de cada semestre (`iniciarSemestre`), porque tem o semestre, o modo, o piloto e os pontos acumulados. O `GeradorDeMissao` cria a `Missao` e os elementos | Quem tem os dados para criar é quem cria |
+| **Controller** (controlador) | `Partida` recebe os `Comando`s do turno. `Graduacao` controla o curso (iniciar, concluir, trancar). No servidor, os `...Controller` recebem as requisições | As telas não falam direto com o domínio: falam com um controlador da aplicação |
+| **Low Coupling** (baixo acoplamento) | O domínio e a aplicação não importam o libGDX. As telas não conhecem HTTP nem JSON. O servidor é um projeto separado, que não importa nada do jogo | Trocar a plataforma (desktop → Android) ou o servidor não mexe nas regras. Os mesmos testes servem às duas plataformas |
+| **High Cohesion** (alta coesão) | `Recursos` (só imagens, sons e fontes), `Paleta` (só cores), `OpcoesDoJogo` (só preferências), `DirecionalDeToque` (só o círculo de toque), `TecladoGrafico` (só a tradução de teclas) | Classes pequenas, cada uma com um assunto |
+| **Polymorphism** (polimorfismo) | `Inimigo.moverNa` e `aposColidir`: a prova surpresa anda ao acaso, e o perseguidor persegue e recua. `ElementoEspacial.getSimbolo` e `getDescricao`. `ModoDeJogo` (Clássico e Contra o tempo) | Em vez de `if (inimigo é perseguidor) ...`, cada tipo decide o próprio comportamento |
+| **Pure Fabrication** (invenção pura) | `GeradorDeMissao`, `Ranking`, `RankingEmArquivo`, `ClienteHttpDoServidor`, `MensagensDoTurno`, `SonsDoTurno`, `AparenciaDaNave`, `TecladoGrafico`. Nenhuma delas existe no "mundo do jogo"; foram criadas para manter as outras coesas | Tiram do domínio as tarefas técnicas (sortear, gravar, traduzir, enviar) |
+| **Indirection** (indireção) | `Comando` e `Evento` entre as telas e as regras. `ServicoOnline` e `RepositorioRanking` entre a aplicação e a infraestrutura. `JogoMissaoMarte.executarOnline` entre as telas e a thread de rede | Um intermediário evita que dois lados se conheçam diretamente |
+| **Protected Variations** (variações protegidas) | Teclado, botões de toque e direcional geram o mesmo `Comando`, então a `Partida` não mudou quando o Android e o joystick chegaram. O `ServicoOnline` protege o jogo de mudanças no HTTP. O `Clock` protege as regras do relógio real | Os pontos que mais mudam (entrada, plataforma, rede, tempo) ficam atrás de uma interface estável |
+
+### 17.3 Onde os princípios não foram seguidos por completo
+
+| Ponto | O que acontece | Por que ficou assim |
+|---|---|---|
+| **`Missao` cresceu** (364 linhas) | Com a fase 7 ela ganhou o desembarque, o caminho do perseguidor e os meteoros. Ainda é coesa (tudo é "regra do tabuleiro"), mas está no limite do SRP | Dividir, por exemplo numa classe `SemanaDeProvas` e numa `Perseguicao`, seria o próximo passo. Não fiz por causa do prazo e para não arriscar regras que já estão testadas |
+| **`TelaPartida` é grande** (665 linhas) | Desenha o mapa, o painel, os efeitos, o direcional e a pausa | As decisões já saíram dela (mensagens, sons, aparência, repetição). O que sobrou é desenho. Dá para separar o painel numa classe própria |
+| **`switch` sobre `Evento`** em `MensagensDoTurno` e `SonsDoTurno` | Um evento novo exige um `case` novo (OCP parcial) | O `Evento` é um conjunto fechado e pequeno. O `switch` deixa claro o texto e o som de cada evento, e os testes pegam um evento esquecido |
+| **`GeradorDeMissao.criarPassageiro` usa `switch`** | O modo original (passageiros por dificuldade) ainda escolhe o tipo por índice | Ficou de fora porque a Graduação usa só `Disciplina` |
+| **`Perseguidor extends ProvaSurpresa`** | Herança para reaproveitar o passo ao acaso como plano B | É simples e passa no teste de Liskov. Uma "estratégia de movimento" (composição) seria mais flexível se surgirem mais tipos de inimigo |
+
+---
+
+## 18. Limitações e erros (visão consolidada — #15)
+
+### 18.1 Limitações do produto final
+
+| Área | Limitação | Como resolver |
+|---|---|---|
+| Servidor | O servidor confia na pontuação enviada pelo jogo e só confere se ela é plausível. Um cliente adulterado poderia mandar pontos falsos | O servidor receber os comandos e reproduzir a partida |
+| Servidor | Usa HTTP sem criptografia (só no ambiente local e no APK de depuração) | HTTPS em produção |
+| Servidor | Banco H2 embutido; não há limite de tentativas de login | PostgreSQL (trocando só a URL e o driver) e um limite de tentativas |
+| Servidor | A senha vai até 72 caracteres (limite do BCrypt) | Já é validado e informado ao jogador |
+| Android | Testado só no emulador (Pixel 9, API 36), não em celular físico | Testar em aparelhos reais |
+| Android | Em retrato a imagem fica menor (o jogo foi desenhado em 4:3); paisagem é a orientação recomendada | Um layout próprio para retrato |
+| Android | O APK é só de depuração, e é preciso entrar na conta a cada abertura (o token fica só na memória, por segurança) | APK de release com chave própria, fora do Git |
+| Jogo | O 8º semestre é exigente: um robô que só desvia dos avisos vence 68%; um mais atento, 90% (seção 16.12) | Reduzir para 1 caneta no 8º, se a dificuldade incomodar |
+| Código | `Missao` e `TelaPartida` grandes; `switch` sobre `Evento` (seção 17.3) | Extrair classes, como descrito |
+
+### 18.2 Erros encontrados durante o projeto e como foram resolvidos
+
+| Quando | Erro | Causa | Solução |
+|---|---|---|---|
+| Análise do original (MM-01) | Vários defeitos no jogo de console: primeira entrada descartada, `FÁCIL` virando Médio, entre outros | Leitura do teclado e regras misturadas no `Main` | Corrigidos na nova versão (tabela da seção 5) |
+| Sprint 1 (MM-03) | *"Unsupported class file major version 69"* | O Gradle 8.14.3 não roda em JDK 25 | Gradle 9.8.0 |
+| Sprint 1 (revisão) | Uma classe `Console` lia e desenhava; o `MenuPrincipal` criava as dependências; o domínio aceitava atalhos de teclado | Responsabilidades misturadas | Seção 10: `EntradaConsole` e `TelaConsole`, injeção pelo construtor, atalhos movidos para a entrada |
+| Sprint 2 | O desktop não abria em Java 25 | O libGDX 1.14.2 traz o LWJGL 3.3.x, incompatível com o Java 25 | Forçar o LWJGL 3.4.1 (seção 13.5) |
+| Sprint 4 | `jlink executable ... does not exist` ao compilar o módulo Android | O Gradle escolheu um JRE (sem `jlink`) para o daemon | *Gradle JVM criteria* = 21 (README da `parte04`) |
+| Sprint 4 | Dicas de teclado apareciam no celular | As telas não sabiam a plataforma | Dicas de toque no celular (fase 7.4) |
+| Fase 7.2 | Inimigo podia ficar sobre outro elemento, e uma prova surpresa podia andar 2 casas | Novo sorteio partia da casa recusada; havia um limite de 20 tentativas | O sorteio refaz a partir da casa original; sem casa livre, o inimigo fica parado (seção 16.8) |
+| Fase 7.2 | O resultado dependia de sorte (21% de derrota no 8º semestre) | Inimigos que "teleportavam" para qualquer casa | Inimigos que andam uma casa (`ProvaSurpresa`), conferido por simulação |
+| Fase 7.6 | 7º e 8º semestres difíceis demais (33% a 43% de vitória) | A caneta andava a cada 2 turnos | A cada 3 turnos, com 1 caneta no 7º |
+
+**Erros no meu próprio processo (Claude)**, registrados por transparência:
+
+- **Instrução de comando errada.** Na 7.6 indiquei `lwjgl3:run`; o certo neste projeto é `desktop:run`.
+- **README desatualizado.** O README citava 129 testes depois de o total mudar; foi corrigido para 152.
+- **Testes com a expectativa errada (corrigidos antes da entrega).**
+  - O teste da repetição do direcional esperava 6 passos, e o certo eram 7.
+  - O cenário do teste de meteoros usava o sentido errado do eixo y (no domínio, "cima" diminui o y).
+- **Número de dificuldade otimista.** Eu tinha dito 78% de vitórias no 8º semestre. Ao refazer a simulação, o resultado foi 68%, e corrigi os documentos.
+- **Envio incompleto.** Numa sessão interrompida, só parte dos arquivos chegou ao computador. Desde então, todo envio é conferido arquivo por arquivo (comparo com a versão do PC antes de gravar).
+
+**Como os erros foram evitados ou pegos:**
+
+- **Testes automáticos:** 152 no fim do projeto, todos sem janela nem rede.
+- **Simulações de milhares de partidas** para conferir que os níveis eram possíveis.
+- **Gerador que recusa semestres impossíveis** (a busca de rota do `GeradorDeMissao`).
+- **Validação manual no emulador**, registrada em evidências (MM-12).
