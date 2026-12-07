@@ -49,6 +49,13 @@ public class GeradorDeAssets {
         salvar(terreno(), imagens, "terreno.png");
         salvar(coracao(), imagens, "vida.png");
         salvar(livro(), imagens, "livro.png"); // fase 7: disciplina (o valor é escrito por cima no jogo)
+        // fase 7.5: nave sem chama em 3 estados de dano + 3 quadros da chama animada
+        for (int dano = 0; dano <= 2; dano++) {
+            salvar(naveComDano(dano), imagens, "nave_dano" + dano + ".png");
+        }
+        for (int quadro = 0; quadro < 3; quadro++) {
+            salvar(chama(quadro), imagens, "chama" + quadro + ".png");
+        }
 
         wav(sons, "mover.wav", tom(0.06, 520, 620, 0.35));
         wav(sons, "embarcar.wav", juntar(tom(0.08, 660, 660, 0.5), tom(0.08, 880, 880, 0.5), tom(0.12, 1320, 1320, 0.45)));
@@ -99,6 +106,77 @@ public class GeradorDeAssets {
         g.fill(new Ellipse2D.Double(27, 18, 10, 13));
         g.setColor(new Color(255, 255, 255, 160));
         g.fill(new Ellipse2D.Double(29, 20, 4, 5));
+        g.dispose();
+        return img;
+    }
+
+    /**
+     * Fase 7.5: a mesma nave, sem a chama (que vira animação à parte), com marcas
+     * de dano: 0 = intacta, 1 = arranhada (riscos e um amassado), 2 = muito
+     * danificada (rachaduras, fuligem, ponta da asa quebrada, cabine trincada).
+     */
+    private static BufferedImage naveComDano(int dano) {
+        BufferedImage img = nova();
+        Graphics2D g = pincel(img);
+        // asas (com dano 2, a ponta da asa direita foi arrancada)
+        g.setColor(dano >= 1 ? new Color(0, 125, 160) : new Color(0, 150, 190));
+        if (dano >= 2) {
+            g.fill(new Polygon(new int[] {32, 47, 44, 18, 8}, new int[] {20, 38, 48, 48, 48}, 5));
+        } else {
+            g.fill(new Polygon(new int[] {32, 56, 46, 18, 8}, new int[] {20, 48, 48, 48, 48}, 5));
+        }
+        // corpo
+        Color claro = dano >= 1 ? new Color(150, 220, 230) : new Color(170, 250, 255);
+        Color escuro = dano >= 1 ? new Color(0, 160, 195) : new Color(0, 190, 230);
+        g.setPaint(new GradientPaint(20, 0, claro, 44, 0, escuro));
+        Path2D corpo = new Path2D.Double();
+        corpo.moveTo(32, 4);
+        corpo.curveTo(44, 16, 44, 36, 40, 50);
+        corpo.lineTo(24, 50);
+        corpo.curveTo(20, 36, 20, 16, 32, 4);
+        g.fill(corpo);
+        // cabine
+        g.setColor(new Color(20, 40, 80));
+        g.fill(new Ellipse2D.Double(27, 18, 10, 13));
+        g.setColor(new Color(255, 255, 255, 160));
+        g.fill(new Ellipse2D.Double(29, 20, 4, 5));
+        if (dano >= 1) {
+            g.setStroke(new BasicStroke(1.4f));
+            g.setColor(new Color(40, 50, 60, 200));
+            g.drawLine(25, 34, 30, 40);   // riscos no corpo
+            g.drawLine(36, 28, 39, 33);
+            g.setColor(new Color(60, 70, 80, 170));
+            g.fill(new Ellipse2D.Double(12, 42, 7, 5)); // amassado na asa esquerda
+        }
+        if (dano >= 2) {
+            g.setStroke(new BasicStroke(1.6f));
+            g.setColor(new Color(25, 25, 30, 230));
+            g.drawPolyline(new int[] {33, 30, 34, 31}, new int[] {12, 22, 30, 44}, 4); // rachadura longa
+            g.drawLine(29, 21, 35, 27);   // cabine trincada
+            g.setColor(new Color(30, 30, 30, 150)); // fuligem
+            g.fill(new Ellipse2D.Double(36, 38, 9, 8));
+            g.fill(new Ellipse2D.Double(21, 26, 6, 6));
+            g.setColor(new Color(255, 140, 40, 220)); // faísca na asa quebrada
+            g.fill(new Ellipse2D.Double(44, 37, 4, 4));
+        }
+        g.dispose();
+        return img;
+    }
+
+    /**
+     * Fase 7.5: quadro da chama do propulsor, numa imagem própria (32 x 64) com a
+     * base larga em cima e a ponta embaixo. O jogo a desenha logo atrás da nave,
+     * girando junto com ela; 3 comprimentos alternados dão a animação.
+     */
+    private static BufferedImage chama(int quadro) {
+        BufferedImage img = new BufferedImage(32, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = pincel(img);
+        int[] comprimento = { 52, 63, 42 };
+        int ponta = comprimento[quadro];
+        g.setPaint(new GradientPaint(16, 0, new Color(255, 225, 80), 16, ponta, new Color(255, 60, 0, 0)));
+        g.fill(new Polygon(new int[] {3, 29, 16}, new int[] {0, 0, ponta}, 3));
+        g.setPaint(new GradientPaint(16, 0, new Color(255, 255, 230), 16, ponta * 2 / 3, new Color(255, 190, 60, 0)));
+        g.fill(new Polygon(new int[] {9, 23, 16}, new int[] {0, 0, ponta * 2 / 3}, 3));
         g.dispose();
         return img;
     }

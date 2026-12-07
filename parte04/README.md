@@ -219,7 +219,7 @@ parte04/
 
 | Recurso | Origem | Licença |
 |---|---|---|
-| `assets/imagens/*.png` (nave, professor, engenheiro, astronauta, asteroide, inimigo, plataforma, terreno, vida) | **Gerados pelo projeto** em `ferramentas/GeradorDeAssets.java` (desenho com Java 2D) | Próprios |
-| `assets/sons/*.wav` (mover, embarcar, colisão, limite, vitória, derrota) | **Gerados pelo projeto** em `ferramentas/GeradorDeAssets.java` (síntese de ondas e ruído) | Próprios |
+| `assets/imagens/*.png` (nave, professor, engenheiro, astronauta, asteroide, inimigo, plataforma, terreno, vida; na fase 7: livro, nave_dano0 a 2, chama0 a 2) | **Gerados pelo projeto** em `ferramentas/GeradorDeAssets.java` (desenho com Java 2D) | Próprios |
+| `assets/sons/*.wav` (mover, embarcar, colisão, limite, vitória, derrota; na fase 7.4: música de fundo) | **Gerados pelo projeto** em `ferramentas/GeradorDeAssets.java` (síntese de ondas e ruído) | Próprios |
 | `android/res/drawable-*/ic_launcher.png` (ícone do app) | **Gerado pelo projeto** a partir de `assets/imagens/nave.png` | Próprio |
 | `assets/fontes/DejaVuSans.ttf` e `DejaVuSans-Bold.ttf` | [DejaVu Fonts](https://dejavu-fonts.github.io/) | Bitstream Vera (livre), ver `LICENCA-DejaVu.txt` |

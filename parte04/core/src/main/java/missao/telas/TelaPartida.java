@@ -90,6 +90,10 @@ public class TelaPartida extends TelaBase {
     private float naveVisualX;
     private float naveVisualY;
     private float rotacaoNave;
+    /** Fase 7.5: animação da chama e aparência de dano. */
+    private float tempoDaChama;
+    private float chamaForte;
+    private final int vidasIniciais;
     private float flash;
 
     // Estado da interface de toque e da pausa (também não afeta as regras)
@@ -104,6 +108,7 @@ public class TelaPartida extends TelaBase {
         Missao missao = partida.getMissao();
         naveVisualX = missao.getNave().getX();
         naveVisualY = missao.getNave().getY();
+        vidasIniciais = missao.getNave().getVidas();
         mensagens.add(graduacao.getSemestre().nome() + ": boa sorte, " + partida.getPiloto() + "!");
         if (modoToque) {
             montarBotoesDeAcao();
@@ -260,6 +265,7 @@ public class TelaPartida extends TelaBase {
     private void executar(Comando comando) {
         if (comando.ehMovimento()) {
             rotacaoNave = rotacaoPara(comando.getDirecao());
+            chamaForte = 0.3f; // chama forte durante o passo
         }
         ResultadoTurno resultado = partida.executar(comando);
         Nave nave = partida.getMissao().getNave();
@@ -351,6 +357,8 @@ public class TelaPartida extends TelaBase {
         naveVisualY += (nave.getY() - naveVisualY) * passo;
         flash = Math.max(0, flash - delta);
         confirmarSaida = Math.max(0, confirmarSaida - delta);
+        tempoDaChama += delta;
+        chamaForte = Math.max(0, chamaForte - delta);
         Iterator<TextoFlutuante> it = textosFlutuantes.iterator();
         while (it.hasNext()) {
             TextoFlutuante texto = it.next();
@@ -390,11 +398,33 @@ public class TelaPartida extends TelaBase {
             }
         }
 
-        Texture imagemNave = recursos.getImagem(nave.getSimbolo());
         float nx = MAPA_X + (naveVisualX - mapa.getMin()) * lado;
         float ny = MAPA_Y + (mapa.getMax() - naveVisualY) * lado;
+        desenharChama(batch, nx, ny, lado);
+        // fase 7.5: a aparência muda a cada falta (intacta, arranhada, muito danificada)
+        Texture imagemNave = recursos.getNaveComDano(AparenciaDaNave.nivelDeDano(nave.getVidas(), vidasIniciais));
         batch.draw(imagemNave, nx, ny, lado / 2, lado / 2, lado, lado, 1f, 1f, rotacaoNave,
                 0, 0, imagemNave.getWidth(), imagemNave.getHeight(), false, false);
+    }
+
+    /**
+     * Fase 7.5: chama animada atrás da nave, girando junto com ela. Forte
+     * enquanto a nave anda (e logo depois); parada, só um "piloto" fraco.
+     */
+    private void desenharChama(SpriteBatch batch, float nx, float ny, float lado) {
+        boolean andando = chamaForte > 0;
+        float largura = lado * (andando ? 0.42f : 0.26f);
+        float altura = lado * (andando ? 0.70f : 0.30f);
+        float baseDaNave = lado * 0.27f; // distância do centro da nave até a saída do propulsor
+        float cx = nx + lado / 2;
+        float cy = ny + lado / 2;
+        Texture quadro = recursos.getChama(AparenciaDaNave.quadroDaChama(tempoDaChama));
+        Color original = new Color(batch.getColor());
+        batch.setColor(1f, 1f, 1f, andando ? 1f : 0.55f);
+        // a origem do giro é o centro da nave: assim a chama acompanha a direção
+        batch.draw(quadro, cx - largura / 2, cy - baseDaNave - altura, largura / 2, baseDaNave + altura,
+                largura, altura, 1f, 1f, rotacaoNave, 0, 0, quadro.getWidth(), quadro.getHeight(), false, false);
+        batch.setColor(original);
     }
 
     /** Base do direcional, as 4 setas (a ativa destacada) e o "botão" que acompanha o dedo. */

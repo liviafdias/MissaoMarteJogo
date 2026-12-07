@@ -44,6 +44,9 @@ public class Recursos implements Disposable {
     /** Textura de 1x1 pixel branco, usada para retângulos coloridos (painel, efeitos). */
     private final Texture pixel;
     /** Fase 7.3: círculo branco (base do direcional) e seta (as 4 direções), pintados com a cor do batch. */
+    /** Fase 7.5: nave sem chama em 3 estados de dano e os 3 quadros da chama. */
+    private final Texture[] naveComDano = new Texture[3];
+    private final Texture[] chama = new Texture[3];
     private Music musica;
     private boolean sonsLigados = true;
     private Texture circulo;
@@ -81,6 +84,10 @@ public class Recursos implements Disposable {
         terreno = carregar("terreno.png");
         plataforma = carregar("plataforma.png");
         vida = carregar("vida.png");
+        for (int i = 0; i < 3; i++) {
+            naveComDano[i] = carregar("nave_dano" + i + ".png");
+            chama[i] = carregar("chama" + i + ".png");
+        }
 
         Pixmap branco = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         branco.setColor(Color.WHITE);
@@ -162,6 +169,16 @@ public class Recursos implements Disposable {
         return vida;
     }
 
+    /** Nave sem chama: 0 = intacta, 1 = arranhada, 2 = muito danificada. */
+    public Texture getNaveComDano(int dano) {
+        return naveComDano[dano];
+    }
+
+    /** Quadro (0 a 2) da chama do propulsor; a ponta fica embaixo da imagem. */
+    public Texture getChama(int quadro) {
+        return chama[quadro];
+    }
+
     public Texture getCirculo() {
         return circulo;
     }
@@ -209,6 +226,10 @@ public class Recursos implements Disposable {
         vida.dispose();
         pixel.dispose();
         circulo.dispose();
+        for (int i = 0; i < 3; i++) {
+            naveComDano[i].dispose();
+            chama[i].dispose();
+        }
         musica.dispose();
         texturaDaSeta.dispose();
         for (Sound som : sons.values()) {

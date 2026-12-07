@@ -940,3 +940,16 @@ Pedido da Lívia: explicar o contexto do jogo e os controles, e permitir ligar e
 | **Dicas de teclado** | Nas telas de Configuração, Conta, Menu e Opções, as dicas de teclado só aparecem no computador; no celular aparecem dicas de toque. Isso resolve a limitação registrada na validação da MM-12 |
 
 **Testes:** `OpcoesDoJogoTest` (padrão tudo ligado, cada opção independente, rótulos). Total: **140 testes**. As telas são só apresentação e foram conferidas jogando.
+
+### 16.11 Foguinho animado e nave "batida" (fase_07.5)
+
+Pedido da Lívia: a nave com fogo no propulsor e cada vez mais "batida" a cada dano.
+
+| O que | Como |
+|---|---|
+| **Imagens novas** | Geradas pelo `GeradorDeAssets` (próprias): `nave_dano0` (intacta), `nave_dano1` (arranhões e um amassado na asa), `nave_dano2` (rachaduras, fuligem, ponta da asa quebrada, cabine trincada e uma faísca), todas **sem** a chama; e `chama0` a `chama2`, três comprimentos de chama numa imagem própria |
+| **Chama animada** | Desenhada **atrás** da nave e girando junto com ela (a origem do giro é o centro da nave). Alterna os 3 quadros, 14 por segundo. Forte enquanto a nave anda (e 0,3 s depois de cada passo, o que deixa a chama contínua ao segurar o direcional); parada, só uma chama fraca de "piloto" |
+| **Nave danificada** | A imagem escolhida depende das faltas restantes: sem perder nenhuma, intacta; com uma só restante, muito danificada; no meio, arranhada |
+| **Onde fica a decisão** | `AparenciaDaNave` (nova, sem libGDX): `nivelDeDano(vidas, vidasIniciais)` e `quadroDaChama(tempo)`. A `TelaPartida` só desenha |
+
+**Nenhuma regra mudou:** é só apresentação. Testes novos em `AparenciaDaNaveTest` (níveis de dano com 3 e com 5 vidas, ciclo dos quadros). Total: **143 testes**.
