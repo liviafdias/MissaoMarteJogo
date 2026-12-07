@@ -1,7 +1,5 @@
 # Missão Marte Unifor — Evolução
 
-Projeto Integrador da disciplina **Projeto e Arquitetura de Sistemas (T200 — UNIFOR)**.
-
 O projeto evoluiu o jogo *Missão Marte Unifor* em etapas, cada uma numa pasta própria:
 
 1. Uma aplicação Java de console, refatorada em camadas.
@@ -10,13 +8,6 @@ O projeto evoluiu o jogo *Missão Marte Unifor* em etapas, cada uma numa pasta p
 4. O mesmo jogo no Android.
 5. Uma melhoria própria: a **Graduação em Marte**.
 
-**Equipe:** Grupo02-2026-2-Composite — trabalho individual
-
-| Integrante | GitHub | Participação |
-|---|---|---|
-| Lívia | [@liviafdias](https://github.com/liviafdias) | Todas as etapas: planejamento, Kanban, código, testes, validação no emulador e documentação |
-
----
 
 ## Estrutura do repositório
 
