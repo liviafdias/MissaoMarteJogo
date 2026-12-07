@@ -896,3 +896,30 @@ Ninguém perdeu por falta de créditos. No Contra o tempo, os 53 movimentos do 8
 Os outros 96 testes antigos continuam iguais e passando, incluindo a borda bloqueando no mapa antigo e a vitória com o mesmo total de pontos.
 
 **Ranking e servidor:** nenhum contrato mudou. A graduação vai com a pontuação total e a dificuldade equivalente ao último semestre jogado. Como o servidor aceita no máximo 10 resgates por partida, vão as disciplinas entregues no último semestre (0 a 6). No servidor, a graduação conta como "vitória" se ao menos um semestre foi concluído, já que o total só soma semestres vencidos.
+
+### 16.9 Direcional de toque (fase_07.3)
+
+Pedido da Lívia: no celular, segurar uma direção para a nave andar várias casas, sem tocar uma vez por movimento.
+
+**Como funciona:**
+- No painel da partida (só em tela de toque), um **círculo** substitui os botões Cima, Baixo, Esq e Dir. **Pegar** e **Sair** continuam como botões ao lado, para não serem acionados sem querer.
+- A direção vem da posição do dedo em relação ao centro do círculo. Vale o eixo dominante (4 direções, sem diagonais) e há uma **zona morta** no centro. O dedo é "capturado" ao tocar dentro do círculo e continua valendo se arrastar para fora. O desenho mostra a seta ativa e um "botão" que acompanha o dedo.
+- **Segurar para andar:** o primeiro passo é imediato. Segurando, depois de 0,25 s sai um passo a cada 0,13 s, e um toque rápido dá um passo só.
+- **Freio:** a repetição para quando a nave bate, quando entrega no Campus ou quando para em cima de um livro que cabe na nave (para dar tempo de apertar Pegar). Para continuar, basta soltar ou mudar de direção.
+- **No computador:** segurar W/A/S/D ou as setas tem o mesmo efeito. C/espaço e Q/ESC continuam valendo só no momento em que são apertadas.
+
+**Sem regra na interface:** cada passo vira um `Comando` entregue à `Partida`, que conta o movimento, cobra o crédito (ou não, na travessia da borda), aplica as colisões e o desembarque. O direcional só decide **quando** pedir o próximo passo. No modo Contra o tempo, andar mais rápido economiza combustível, mas cada casa continua custando o mesmo.
+
+**Classes:**
+
+| Classe | Papel | Depende do libGDX? |
+|---|---|---|
+| `RepeticaoDeMovimento` (nova) | Ritmo: primeiro passo imediato, atraso, intervalo, mudança de direção, freio | Não (testada com tempos simulados) |
+| `DirecionalDeToque` (nova) | Geometria: dentro do círculo, zona morta, eixo dominante | Não |
+| `TecladoGrafico` | Ganhou `direcaoDaTecla` e a separação entre teclas de movimento e de ação | Não |
+| `TelaPartida` | Lê os dedos (até 5) e as teclas pressionadas, desenha o direcional e aplica o freio a partir do resultado do turno | Sim |
+| `Recursos` | Texturas do círculo e da seta, geradas em tempo de execução (próprias) | Sim |
+
+**Testes novos:** `RepeticaoDeMovimentoTest` (passo imediato, repetição, mudança de direção, freio), `DirecionalDeToqueTest` (4 direções, zona morta, arrastar para fora) e um caso novo no `TecladoGraficoTest`. Total: **137 testes**.
+
+**Pontos de extensão usados:** o `ResultadoTurno` (o freio reage aos eventos `COLISAO` e `DESEMBARCOU`, sem a tela conhecer as regras) e a separação "tecla/toque → `Comando` → `Partida`", que vem da parte 02.

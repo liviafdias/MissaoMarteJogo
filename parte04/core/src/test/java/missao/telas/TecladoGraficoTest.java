@@ -46,4 +46,15 @@ class TecladoGraficoTest {
             assertNotNull(TecladoGrafico.paraComando(tecla), "tecla sem comando: " + tecla);
         }
     }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("Fase 7.3: teclas de direção viram direções; teclas de ação não")
+    void direcaoDaTecla() {
+        assertEquals(missao.dominio.Direcao.CIMA, TecladoGrafico.direcaoDaTecla(com.badlogic.gdx.Input.Keys.W));
+        assertEquals(missao.dominio.Direcao.DIREITA, TecladoGrafico.direcaoDaTecla(com.badlogic.gdx.Input.Keys.RIGHT));
+        assertEquals(null, TecladoGrafico.direcaoDaTecla(com.badlogic.gdx.Input.Keys.C));
+        assertEquals(null, TecladoGrafico.direcaoDaTecla(com.badlogic.gdx.Input.Keys.X));
+        assertEquals(8, TecladoGrafico.TECLAS_DE_MOVIMENTO.length);
+        assertEquals(4, TecladoGrafico.TECLAS_DE_ACAO.length);
+    }
 }

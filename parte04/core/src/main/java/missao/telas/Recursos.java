@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter;
 import com.badlogic.gdx.utils.Disposable;
@@ -41,6 +42,10 @@ public class Recursos implements Disposable {
     private final Texture vida;
     /** Textura de 1x1 pixel branco, usada para retângulos coloridos (painel, efeitos). */
     private final Texture pixel;
+    /** Fase 7.3: círculo branco (base do direcional) e seta (as 4 direções), pintados com a cor do batch. */
+    private Texture circulo;
+    private TextureRegion seta;
+    private Texture texturaDaSeta;
 
     private final Map<Som, Sound> sons = new EnumMap<>(Som.class);
 
@@ -79,6 +84,21 @@ public class Recursos implements Disposable {
         branco.fill();
         pixel = new Texture(branco);
         branco.dispose();
+
+        Pixmap disco = new Pixmap(256, 256, Pixmap.Format.RGBA8888);
+        disco.setColor(Color.WHITE);
+        disco.fillCircle(128, 128, 126);
+        circulo = new Texture(disco);
+        circulo.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        disco.dispose();
+
+        Pixmap triangulo = new Pixmap(64, 64, Pixmap.Format.RGBA8888);
+        triangulo.setColor(Color.WHITE);
+        triangulo.fillTriangle(32, 6, 4, 58, 60, 58); // ponta para cima
+        texturaDaSeta = new Texture(triangulo);
+        texturaDaSeta.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        seta = new TextureRegion(texturaDaSeta);
+        triangulo.dispose();
 
         for (Som som : Som.values()) {
             sons.put(som, Gdx.audio.newSound(Gdx.files.internal("sons/" + som.getArquivo())));
@@ -135,6 +155,15 @@ public class Recursos implements Disposable {
         return vida;
     }
 
+    public Texture getCirculo() {
+        return circulo;
+    }
+
+    /** Seta apontando para cima; gire ao desenhar para as outras direções. */
+    public TextureRegion getSeta() {
+        return seta;
+    }
+
     public Texture getPixel() {
         return pixel;
     }
@@ -156,6 +185,8 @@ public class Recursos implements Disposable {
         plataforma.dispose();
         vida.dispose();
         pixel.dispose();
+        circulo.dispose();
+        texturaDaSeta.dispose();
         for (Sound som : sons.values()) {
             som.dispose();
         }

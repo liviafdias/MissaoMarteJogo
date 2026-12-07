@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Align;
 
 import missao.aplicacao.Comando;
@@ -40,7 +41,12 @@ import missao.dominio.Semestre;
  * eventos que a Partida informou.
  *
  * Sprint 4 (Android):
- *  - em tela de toque, o painel ganha uma cruz de botões; cada botão vira o
+ *  - fase 7.3: em tela de toque, um DIRECIONAL (círculo) substitui os botões
+ *    de direção: segurando o dedo, a nave anda casa por casa
+ *    (RepeticaoDeMovimento), parando ao bater, ao chegar num livro ou ao
+ *    Campus. Segurar uma tecla de direção no PC faz o mesmo. Pegar e Sair
+ *    continuam como botões;
+ *  - em tela de toque, o painel ganha botões; cada botão vira o
  *    MESMO Comando que a tecla correspondente (o id do botão é o nome do
  *    Comando), e a Partida continua decidindo tudo;
  *  - "Sair" (abandonar) pede um segundo toque, para um toque acidental não
@@ -74,6 +80,13 @@ public class TelaPartida extends TelaBase {
     private float atrasoParaFim = -1;
 
     // Estado apenas visual (não afeta as regras)
+    /** Fase 7.3: direcional de toque e ritmo do "segurar para andar". */
+    private final DirecionalDeToque direcional = new DirecionalDeToque(PAINEL_X + 92, 112, 86);
+    private final RepeticaoDeMovimento repeticao = new RepeticaoDeMovimento();
+    private int ponteiroDoDirecional = -1;
+    private final Vector2 dedoNoDirecional = new Vector2();
+    private Direcao direcaoDoDedo;
+
     private float naveVisualX;
     private float naveVisualY;
     private float rotacaoNave;
@@ -93,22 +106,19 @@ public class TelaPartida extends TelaBase {
         naveVisualY = missao.getNave().getY();
         mensagens.add(graduacao.getSemestre().nome() + ": boa sorte, " + partida.getPiloto() + "!");
         if (modoToque) {
-            montarCruz();
+            montarBotoesDeAcao();
         }
     }
 
-    /** Cruz de botões no canto inferior do painel. Ids = nomes dos Comandos. */
-    private void montarCruz() {
-        float lado = 80;
-        float passo = lado + 6;
-        float x0 = PAINEL_X;
-        float y0 = 24;
-        botoes.adicionar(Comando.MOVER_CIMA.name(), "Cima", x0 + passo, y0 + 2 * passo, lado, lado);
-        botoes.adicionar(SAIR, "Sair", x0 + 2 * passo, y0 + 2 * passo, lado, lado, true);
-        botoes.adicionar(Comando.MOVER_ESQUERDA.name(), "Esq", x0, y0 + passo, lado, lado);
-        botoes.adicionar(Comando.EMBARCAR.name(), "Pegar", x0 + passo, y0 + passo, lado, lado);
-        botoes.adicionar(Comando.MOVER_DIREITA.name(), "Dir", x0 + 2 * passo, y0 + passo, lado, lado);
-        botoes.adicionar(Comando.MOVER_BAIXO.name(), "Baixo", x0 + passo, y0, lado, lado);
+    /**
+     * Pegar e Sair, à direita do direcional (que fica fora da lista de botões
+     * e não se sobrepõe a eles). Ids = nome do Comando ou SAIR.
+     */
+    private void montarBotoesDeAcao() {
+        float lado = 72;
+        float x = PAINEL_X + 188;
+        botoes.adicionar(Comando.EMBARCAR.name(), "Pegar", x, 120, lado, lado);
+        botoes.adicionar(SAIR, "Sair", x, 30, lado, lado, true);
     }
 
     // ------------------------------------------------------------------
@@ -164,11 +174,75 @@ public class TelaPartida extends TelaBase {
             pedirSaida();
             return;
         }
-        for (int tecla : TecladoGrafico.TECLAS_DA_PARTIDA) {
+        for (int tecla : TecladoGrafico.TECLAS_DE_ACAO) {
             if (Gdx.input.isKeyJustPressed(tecla)) {
                 executar(TecladoGrafico.paraComando(tecla));
                 return; // um comando por quadro
             }
+        }
+        // Movimento: direcional de toque ou tecla de direção, segurando para repetir
+        Direcao pressionada = lerDirecional();
+        if (pressionada == null) {
+            pressionada = teclaDeDirecaoPressionada();
+        }
+        Direcao passo = repeticao.atualizar(pressionada, Gdx.graphics.getDeltaTime());
+        if (passo != null) {
+            executar(comandoPara(passo));
+        }
+    }
+
+    /**
+     * Lê o dedo que está no direcional (até 5 dedos na tela). O dedo é
+     * "capturado" ao tocar dentro do círculo e continua valendo se arrastar
+     * para fora; soltar libera.
+     */
+    private Direcao lerDirecional() {
+        direcaoDoDedo = null;
+        if (!modoToque) {
+            return null;
+        }
+        if (ponteiroDoDirecional >= 0 && !Gdx.input.isTouched(ponteiroDoDirecional)) {
+            ponteiroDoDirecional = -1;
+        }
+        if (ponteiroDoDirecional < 0) {
+            for (int p = 0; p < 5; p++) {
+                if (Gdx.input.isTouched(p)) {
+                    Vector2 ponto = viewport.unproject(new Vector2(Gdx.input.getX(p), Gdx.input.getY(p)));
+                    if (direcional.contem(ponto.x, ponto.y)) {
+                        ponteiroDoDirecional = p;
+                        break;
+                    }
+                }
+            }
+        }
+        if (ponteiroDoDirecional < 0) {
+            return null;
+        }
+        dedoNoDirecional.set(Gdx.input.getX(ponteiroDoDirecional), Gdx.input.getY(ponteiroDoDirecional));
+        viewport.unproject(dedoNoDirecional);
+        direcaoDoDedo = direcional.direcaoNoPonto(dedoNoDirecional.x, dedoNoDirecional.y);
+        return direcaoDoDedo;
+    }
+
+    private static Direcao teclaDeDirecaoPressionada() {
+        for (int tecla : TecladoGrafico.TECLAS_DE_MOVIMENTO) {
+            if (Gdx.input.isKeyPressed(tecla)) {
+                return TecladoGrafico.direcaoDaTecla(tecla);
+            }
+        }
+        return null;
+    }
+
+    private static Comando comandoPara(Direcao direcao) {
+        switch (direcao) {
+            case CIMA:
+                return Comando.MOVER_CIMA;
+            case BAIXO:
+                return Comando.MOVER_BAIXO;
+            case ESQUERDA:
+                return Comando.MOVER_ESQUERDA;
+            default:
+                return Comando.MOVER_DIREITA;
         }
     }
 
@@ -189,6 +263,12 @@ public class TelaPartida extends TelaBase {
         }
         ResultadoTurno resultado = partida.executar(comando);
         Nave nave = partida.getMissao().getNave();
+        // "Freio" do segurar para andar: para ao bater, ao entregar no Campus ou ao chegar num livro que cabe
+        boolean livroQueCabe = partida.getMissao().passageiroNaPosicaoDaNave() != null && !nave.estaCheia();
+        if (resultado.contem(Evento.COLISAO) || resultado.contem(Evento.DESEMBARCOU)
+                || resultado.contem(Evento.LIMITE_DO_MAPA) || !resultado.consumiuTurno() || livroQueCabe) {
+            repeticao.travar();
+        }
         if (resultado.contem(Evento.ATRAVESSOU_BORDA)) {
             // "teleporte": sem deslizar pelo mapa inteiro
             naveVisualX = nave.getX();
@@ -316,6 +396,55 @@ public class TelaPartida extends TelaBase {
                 0, 0, imagemNave.getWidth(), imagemNave.getHeight(), false, false);
     }
 
+    /** Base do direcional, as 4 setas (a ativa destacada) e o "botão" que acompanha o dedo. */
+    private void desenharDirecional(SpriteBatch batch) {
+        float cx = direcional.getCentroX();
+        float cy = direcional.getCentroY();
+        float r = direcional.getRaio();
+        Color original = new Color(batch.getColor());
+
+        batch.setColor(1f, 1f, 1f, 0.14f);
+        batch.draw(recursos.getCirculo(), cx - r, cy - r, 2 * r, 2 * r);
+        batch.setColor(1f, 1f, 1f, 0.10f);
+        batch.draw(recursos.getCirculo(), cx - r * 0.62f, cy - r * 0.62f, r * 1.24f, r * 1.24f);
+
+        float distancia = r * 0.72f;
+        float tamanho = r * 0.30f;
+        desenharSeta(batch, Direcao.CIMA, cx, cy + distancia, 0, tamanho);
+        desenharSeta(batch, Direcao.ESQUERDA, cx - distancia, cy, 90, tamanho);
+        desenharSeta(batch, Direcao.BAIXO, cx, cy - distancia, 180, tamanho);
+        desenharSeta(batch, Direcao.DIREITA, cx + distancia, cy, 270, tamanho);
+
+        float kx = cx;
+        float ky = cy;
+        if (ponteiroDoDirecional >= 0) {
+            float dx = dedoNoDirecional.x - cx;
+            float dy = dedoNoDirecional.y - cy;
+            float comprimento = (float) Math.sqrt(dx * dx + dy * dy);
+            float maximo = r * 0.45f;
+            if (comprimento > maximo) {
+                dx = dx / comprimento * maximo;
+                dy = dy / comprimento * maximo;
+            }
+            kx += dx;
+            ky += dy;
+        }
+        float rb = r * 0.36f;
+        batch.setColor(1f, 1f, 1f, ponteiroDoDirecional >= 0 ? 0.55f : 0.35f);
+        batch.draw(recursos.getCirculo(), kx - rb, ky - rb, 2 * rb, 2 * rb);
+        batch.setColor(original);
+    }
+
+    private void desenharSeta(SpriteBatch batch, Direcao direcao, float x, float y, float rotacao, float tamanho) {
+        if (direcao == direcaoDoDedo) {
+            batch.setColor(Paleta.TEXTO_GANHO);
+        } else {
+            batch.setColor(1f, 1f, 1f, 0.55f);
+        }
+        batch.draw(recursos.getSeta(), x - tamanho / 2, y - tamanho / 2, tamanho / 2, tamanho / 2,
+                tamanho, tamanho, 1f, 1f, rotacao);
+    }
+
     /** O valor da disciplina escrito na etiqueta do livro. */
     private void desenharValorDoLivro(SpriteBatch batch, Disciplina livro, Mapa mapa, float lado) {
         BitmapFont fonte = recursos.getFontePequena();
@@ -396,6 +525,7 @@ public class TelaPartida extends TelaBase {
                 pequena.draw(batch, mensagem, PAINEL_X, y, largura, Align.left, true);
                 y -= 38;
             }
+            desenharDirecional(batch);
             desenharBotoes(batch);
             return;
         }

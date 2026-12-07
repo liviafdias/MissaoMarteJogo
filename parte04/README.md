@@ -59,7 +59,7 @@ Ao rodar `desktop:run`, o terminal mostra as chamadas do **ciclo de vida** com a
 |---|---|---|
 | Menu | Botões das 7 opções; Sim/Não nas confirmações | Número da opção, ou clique |
 | Nova missão | Nome pelo teclado virtual (abre sozinho); botões Voltar, -, +, Fácil/Médio/Difícil, Avançar, Decolar | Teclado como antes, ou clique |
-| Partida | Cruz no painel: Cima, Baixo, Esq, Dir, **Pegar** (embarcar) e **Sair** (abandonar; pede um 2º toque) | WASD/setas, C/espaço, ESC/Q (sem cruz: a tela fica igual à da parte 03) |
+| Partida | **Direcional** no painel (fase 7.3): segure o dedo numa direção e a nave anda casa por casa; ela para ao bater, ao chegar num livro (se couber) ou ao entregar no Campus, e para continuar basta soltar e tocar de novo. Ao lado: **Pegar** (embarcar) e **Sair** (abandonar; pede um 2º toque) | WASD/setas (segurar também repete), C/espaço, ESC/Q |
 | Conta online | Tocar num campo abre o teclado virtual; botões Entrar, Criar conta, Sair da conta, Voltar | TAB/setas/ENTER, ou clique |
 | Rankings, histórico, fim de jogo | Botão Voltar ao menu (e Tentar de novo, quando o servidor falha) | ENTER/ESC, ou clique |
 
@@ -82,7 +82,7 @@ As capturas de tela do teste ficam em `docs/evidencias/android/`. A tabela abaix
 | Rotação | ✅ O Logcat mostra `resize` alternando entre 1080 × 2424 e 2424 × 1080 **sem** novo `create()`: girar não reinicia o jogo |
 | Pausa e retomada | ✅ A tela **PAUSADO** aparece ao voltar ao app; o Logcat registra `pause()` e, na volta, `resume()` |
 | Partida completa no emulador | ✅ Missão concluída (57 pontos, 28 movimentos, 25 s, 4 resgatados), com novo recorde e entrada no Top 5 local |
-| Controles por toque | ✅ Conferidos no teste manual com o roteiro da MM-11 (menu, nova missão, cruz da partida, botão Voltar) |
+| Controles por toque | ✅ Conferidos no teste manual com o roteiro da MM-11 (menu, nova missão, cruz da partida, botão Voltar). *Na fase 7.3, a cruz foi trocada pelo direcional (ver a seção 16.9 do `arquitetura.md`)* |
 | Login no servidor | ✅ "Conectado como Livia" no servidor do computador, pelo endereço `http://10.0.2.2:8080` |
 | Ranking global | ✅ Lido do servidor; o jogador conectado aparece marcado com "<- você" |
 | Envio de partida ao servidor pelo Android | ✅ Com a conta conectada, o fim da partida mostra "Partida salva no servidor (Livia)" |
