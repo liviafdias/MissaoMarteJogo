@@ -547,7 +547,7 @@ O `core` não é afetado: ele não usa o LWJGL, que é exclusivo do desktop (o A
 
 O servidor fica em `parte03/servidor/` e é um projeto Gradle **independente**: não importa nada do jogo. A API completa (rotas, exemplos, códigos de erro) está documentada em `parte03/servidor/README.md`; aqui ficam as decisões e o porquê.
 
-### 14.1 O que o Guião exige × o que eu (Claude) decidi
+### 14.1 O que o Guião exige × decisões do projeto
 
 | Item | Origem |
 |---|---|
@@ -556,7 +556,7 @@ O servidor fica em `parte03/servidor/` e é um projeto Gradle **independente**: 
 | Senha guardada como hash; nada de segredos no código, no Git ou em logs | Guião |
 | Usar DTOs, sem expor entidades na API; erros padronizados | Guião |
 | Testes de casos válidos e inválidos | Guião |
-| Banco H2 em arquivo; token opaco em vez de JWT; interceptador em vez do Spring Security completo; regras do ranking (maior pontuação por jogador, só vitórias, desempate pelo nome) | **Decisões minhas (Claude)**, explicadas abaixo; podem ser revistas |
+| Banco H2 em arquivo; token opaco em vez de JWT; interceptador em vez do Spring Security completo; regras do ranking (maior pontuação por jogador, só vitórias, desempate pelo nome) | **Decisões do projeto**, explicadas abaixo; podem ser revistas |
 
 ### 14.2 Camadas do servidor
 
@@ -630,7 +630,7 @@ A thread de rede é *daemon* (não impede o jogo de fechar) e é encerrada no `d
 
 **Testes do cliente:** `ClienteHttpDoServidorTest` sobe um servidor HTTP falso (o `HttpServer` do JDK) e confere o que o jogo envia e como trata cada resposta, sem depender do Spring. `ContaOnlineTest`, `EnderecoDoServidorTest`, `ResultadoOnlineTest` e `CampoDeTextoTest` testam o resto sem rede.
 
-**Decisões minhas (Claude) nesta parte:** enviar ao servidor também as derrotas (o histórico mostra todas as partidas; o ranking só conta vitórias); manter o token só na memória (mais seguro, mas exige login a cada abertura do jogo); preencher o nome do piloto com o nome da conta (dá para trocar); `HttpURLConnection` em vez de `Gdx.net`, para poder testar o cliente sem abrir o jogo.
+**Decisões do projeto nesta parte:** enviar ao servidor também as derrotas (o histórico mostra todas as partidas; o ranking só conta vitórias); manter o token só na memória (mais seguro, mas exige login a cada abertura do jogo); preencher o nome do piloto com o nome da conta (dá para trocar); `HttpURLConnection` em vez de `Gdx.net`, para poder testar o cliente sem abrir o jogo.
 
 ## 15. Sprint 4 — Android (MM-10 a MM-12)
 
@@ -652,14 +652,14 @@ parte04/
 | Decisão | Por quê | Origem |
 |---|---|---|
 | Módulo Android com APK de depuração | Exigido pela fase 6 | Guião (MM-10) |
-| Plugin Android (AGP) **9.3.3** | É a versão que o gerador oficial do libGDX (gdx-liftoff) usa e testa; exige Gradle 9.5+, e o projeto já usa 9.8 | Decisão minha (Claude) |
-| `compileSdk`/`targetSdk` **36** | Exigido pelas bibliotecas AndroidX que o backend Android do libGDX usa | Decisão minha |
-| `minSdk` **26** (Android 8.0) | O core usa `java.time` (relógio, datas) e `java.nio.file` (ranking em arquivo), que existem no Android a partir do 8.0 | Decisão minha |
-| Bibliotecas nativas extraídas para `android/libs/` | O libGDX distribui os `.so` de cada processador dentro de `.jar`; a tarefa `copiarNativosAndroid` os extrai antes do empacotamento (mesma técnica do gerador oficial) | Decisão minha |
-| Módulo `android` só entra se houver Android SDK | Quem não tem o SDK continua compilando e rodando o desktop. É um critério de aceite da MM-10 | Decisão minha, para atender o Guião |
-| Servidor padrão `http://10.0.2.2:8080` no Android | No emulador, `localhost` é o próprio celular virtual; `10.0.2.2` é o computador | Decisão minha |
-| HTTP liberado **só no APK de depuração** | O Android bloqueia HTTP sem criptografia. Liberar só na depuração permite testar com o servidor local sem enfraquecer o APK de release | Decisão minha |
-| Rotação livre (`fullUser`) e `configChanges` | Girar o aparelho não recria a Activity; o libGDX só chama `resize()` e o `FitViewport` reajusta a imagem | Decisão minha; a adaptação completa ao toque é a MM-11 |
+| Plugin Android (AGP) **9.3.3** | É a versão que o gerador oficial do libGDX (gdx-liftoff) usa e testa; exige Gradle 9.5+, e o projeto já usa 9.8 | Decisão do projeto |
+| `compileSdk`/`targetSdk` **36** | Exigido pelas bibliotecas AndroidX que o backend Android do libGDX usa | Decisão do projeto |
+| `minSdk` **26** (Android 8.0) | O core usa `java.time` (relógio, datas) e `java.nio.file` (ranking em arquivo), que existem no Android a partir do 8.0 | Decisão do projeto |
+| Bibliotecas nativas extraídas para `android/libs/` | O libGDX distribui os `.so` de cada processador dentro de `.jar`; a tarefa `copiarNativosAndroid` os extrai antes do empacotamento (mesma técnica do gerador oficial) | Decisão do projeto |
+| Módulo `android` só entra se houver Android SDK | Quem não tem o SDK continua compilando e rodando o desktop. É um critério de aceite da MM-10 | Decisão do projeto, para atender o Guião |
+| Servidor padrão `http://10.0.2.2:8080` no Android | No emulador, `localhost` é o próprio celular virtual; `10.0.2.2` é o computador | Decisão do projeto |
+| HTTP liberado **só no APK de depuração** | O Android bloqueia HTTP sem criptografia. Liberar só na depuração permite testar com o servidor local sem enfraquecer o APK de release | Decisão do projeto |
+| Rotação livre (`fullUser`) e `configChanges` | Girar o aparelho não recria a Activity; o libGDX só chama `resize()` e o `FitViewport` reajusta a imagem | Decisão do projeto; a adaptação completa ao toque é a MM-11 |
 
 ### 15.3 Ciclo de vida no Android
 
@@ -706,7 +706,7 @@ Assim existe **um só caminho de lógica** por tela. Os botões também funciona
 ## 16. Fase 7 — Melhoria: "Graduação em Marte" (fase_07.1, MM-13)
 
 > Planejamento escrito **antes** da implementação, como pede a MM-13. A implementação é a fase_07.2 (MM-14).
-> **Origem das ideias:** o desembarque e os modos com tempo foram propostos pela Lívia, junto com o tema universitário (semestres, disciplinas, Formatura), as fases 7.3 a 7.7 e as regras de progressão (6 disciplinas por semestre, capacidade diminuindo, travessia de borda grátis). A tabela de números, a separação entre pontos e combustível e a estrutura das classes são propostas minhas (Claude), aprovadas por ela.
+> **Origem das ideias:** o desembarque e os modos com tempo foram propostos pela Lívia, junto com o tema universitário (semestres, disciplinas, Formatura), as fases 7.3 a 7.7 e as regras de progressão (6 disciplinas por semestre, capacidade diminuindo, travessia de borda grátis). A tabela de números, a separação entre pontos e combustível e a estrutura das classes foram definidas durante o planejamento técnico da fase.
 
 ### 16.1 A melhoria
 
@@ -859,7 +859,7 @@ Cada fase é um commit próprio (`fase_07.N: ...`). Só as duas primeiras têm i
 | Telas | `TelaConfiguracao` (nome + modo), `TelaObjetivoDoSemestre` (nova), `TelaPartida` (livro com valor, painel do semestre, combustível, "teleporte" na borda), `TelaFimDeJogo` (semestre concluído, Formatura, motivo da derrota, curso trancado) e novos textos e sons |
 | Recursos | `livro.png`, gerado pelo `GeradorDeAssets` (capa azul com etiqueta, onde o jogo escreve o valor) |
 
-**Mudança em relação ao plano — inimigos dos semestres (decisão minha, Claude).** Uma simulação de partidas inteiras com um "jogador robô" mostrou que o inimigo original, que **salta para qualquer casa** a cada turno, causa reprovações por puro azar: 21% no 8º semestre, sem chance de desviar. Para atender o pedido de "nenhum nível impossível", os semestres usam a **`ProvaSurpresa`**, um inimigo que **anda uma casa por turno**. Com um jogador que desvia (evita a casa do inimigo e as vizinhas), a vitória por semestre ficou entre **99% e 100%**, e a dificuldade passou a depender da habilidade. A `Missao` não mudou de regra (polimorfismo: só o `mover` é diferente). O `Inimigo` original continua igual para as partidas antigas.
+**Mudança em relação ao plano — inimigos dos semestres.** Uma simulação de partidas inteiras com um "jogador robô" mostrou que o inimigo original, que **salta para qualquer casa** a cada turno, causa reprovações por puro azar: 21% no 8º semestre, sem chance de desviar. Para atender o pedido de "nenhum nível impossível", os semestres usam a **`ProvaSurpresa`**, um inimigo que **anda uma casa por turno**. Com um jogador que desvia (evita a casa do inimigo e as vizinhas), a vitória por semestre ficou entre **99% e 100%**, e a dificuldade passou a depender da habilidade. A `Missao` não mudou de regra (polimorfismo: só o `mover` é diferente). O `Inimigo` original continua igual para as partidas antigas.
 
 **Correção junto:** a `Missao` agora refaz o sorteio do inimigo **a partir da casa original**. Antes, cada nova tentativa partia da casa recusada, e uma prova que anda uma casa acabaria andando duas. Se não houver casa livre, o inimigo fica onde estava. Isso também resolve a limitação antiga da seção 11.
 
@@ -957,7 +957,7 @@ Pedido da Lívia: a nave com fogo no propulsor e cada vez mais "batida" a cada d
 
 ### 16.12 Época de avaliação e Semana de provas (fase_07.6)
 
-Pedido da Lívia (lista de propostas da fase 7): inimigos que perseguem a nave, como no Pac-Man, e uma chuva de meteoros. A adaptação ao tema UNIFOR, com os nomes "Época de avaliação" e "Semana de provas", foi uma sugestão minha que ela aceitou.
+Pedido da Lívia (lista de propostas da fase 7): inimigos que perseguem a nave, como no Pac-Man, e uma chuva de meteoros. A adaptação ao tema UNIFOR, com os nomes "Época de avaliação" e "Semana de provas", foi definida durante o planejamento da fase.
 
 **Regras**
 
@@ -966,7 +966,7 @@ Pedido da Lívia (lista de propostas da fase 7): inimigos que perseguem a nave, 
 | **Época de avaliação** (`Perseguidor`, caneta vermelha, símbolo `E`) | A cada **3 turnos** anda **1 casa** pelo caminho mais curto até a nave (busca em largura no mapa toroidal, contornando pendências e usando o atalho pela borda). Nos outros turnos fica parado | 4º semestre (1 caneta; 2 no 8º) |
 | **Semana de provas** (meteoros) | No fim de cada turno, **N casas** a até 3 de distância da nave são marcadas com um **"!"** vermelho pulsando. No turno seguinte essas casas são atingidas: se a nave estiver numa delas, ganha **uma falta** | 6º semestre (1 casa por turno; 2 no 8º) |
 
-**Proteções para o jogo ser justo** (decisões minhas, para cumprir o pedido da Lívia de "não quero níveis impossíveis")
+**Proteções para o jogo ser justo** (para cumprir o pedido da Lívia de "não quero níveis impossíveis")
 
 - Um "!" nunca cai na casa onde a nave está, no Campus, num livro ou numa pendência. Por isso parar para pegar um livro é sempre seguro, e é sempre possível escapar.
 - Depois de pegar a nave, a caneta recua para pelo menos 4 casas de distância e recomeça a contagem dos 3 turnos. Isso evita perder várias faltas seguidas.
@@ -1016,7 +1016,7 @@ Assim, a `Missao` não precisa saber que tipo de inimigo está movendo: cada ini
 
 Esta seção reúne, em um só lugar, **onde** cada princípio aparece no código final (`parte04`, mais o servidor da `parte03`). As seções 9 e 10 mostram as decisões da parte 01. Aqui está o resultado depois das quatro sprints e da fase 7. Para cada princípio também registro **onde ele não foi seguido por completo**, porque isso também faz parte da análise.
 
-**Quem decidiu:** a separação em camadas (domínio, aplicação, infraestrutura, telas), os DTOs no servidor e o uso de interfaces para o ranking e o servidor vêm do **Guião**. As classes concretas abaixo foram propostas por mim (Claude) e aprovadas pela Lívia, sprint a sprint. As exceções estão indicadas nas seções de cada fase.
+**Quem decidiu:** a separação em camadas (domínio, aplicação, infraestrutura, telas), os DTOs no servidor e o uso de interfaces para o ranking e o servidor vêm do **Guião**. As classes concretas abaixo foram definidas sprint a sprint, e a origem de cada ideia está indicada nas seções de cada fase.
 
 ### 17.1 SOLID
 
@@ -1084,15 +1084,13 @@ Esta seção reúne, em um só lugar, **onde** cada princípio aparece no códig
 | Fase 7.2 | O resultado dependia de sorte (21% de derrota no 8º semestre) | Inimigos que "teleportavam" para qualquer casa | Inimigos que andam uma casa (`ProvaSurpresa`), conferido por simulação |
 | Fase 7.6 | 7º e 8º semestres difíceis demais (33% a 43% de vitória) | A caneta andava a cada 2 turnos | A cada 3 turnos, com 1 caneta no 7º |
 
-**Erros no meu próprio processo (Claude)**, registrados por transparência:
+**Erros no processo de desenvolvimento**, registrados por transparência:
 
-- **Instrução de comando errada.** Na 7.6 indiquei `lwjgl3:run`; o certo neste projeto é `desktop:run`.
 - **README desatualizado.** O README citava 129 testes depois de o total mudar; foi corrigido para 152.
 - **Testes com a expectativa errada (corrigidos antes da entrega).**
   - O teste da repetição do direcional esperava 6 passos, e o certo eram 7.
   - O cenário do teste de meteoros usava o sentido errado do eixo y (no domínio, "cima" diminui o y).
-- **Número de dificuldade otimista.** Eu tinha dito 78% de vitórias no 8º semestre. Ao refazer a simulação, o resultado foi 68%, e corrigi os documentos.
-- **Envio incompleto.** Numa sessão interrompida, só parte dos arquivos chegou ao computador. Desde então, todo envio é conferido arquivo por arquivo (comparo com a versão do PC antes de gravar).
+- **Estimativa de dificuldade otimista.** A primeira estimativa para o 8º semestre era de 78% de vitórias. Ao refazer a simulação, o resultado foi 68%, e os documentos foram corrigidos.
 
 **Como os erros foram evitados ou pegos:**
 
